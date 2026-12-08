@@ -35,37 +35,36 @@ export default function DailyForecast({ coords }: Props) {
   return (
     <Card
       title="Tägliche Vorhersage"
-      childrenClassName="flex flex-col h-full justify-between"
+      className="grow"
+      childrenClassName="grid grow gap-1"
     >
       {data.forecast.forecastday.map((day) => (
         <div
           key={day.date}
-        className="flex items-center justify-between gap-3">
+        className="daily-forecast-row">
 
           {/* Day */}
-          <p className="w-18 flex items-center gap-2">
+          <p className="font-medium">
             {formatDate(day.date)}
           </p>
 
           {/* Icon */}
-          <div className="w-8 flex items-center gap-2">
-            <WeatherIcon src={day.day.condition.icon} />
-          </div>
+          <WeatherIcon src={day.day.condition.icon} />
 
           {/* Avg temp */}
-          <p className="w-8 text-right font-mono">
+          <p className="text-right font-mono text-sm whitespace-nowrap">
             {Math.round(day.day.avgtemp_c)}°C
           </p>
 
           {/* Temperature range graph */}
-          <div className="flex items-center gap-2 flex-1 max-w-[240px]">
+          <div className="temperature-range">
             {/* Min temp */}
-            <span className="w-10 text-right font-mono text-sm text-gray-500">
+            <span className="text-right font-mono text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
               {Math.round(day.day.mintemp_c)}°C
             </span>
 
             {/* Graph */}
-            <div className="relative flex-1 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div className="relative h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
               {/* Range bar */}
               <div
                 className="absolute h-full rounded-full bg-gradient-to-r from-cyan-400 via-yellow-300 to-orange-400 transition-all duration-500"
@@ -92,7 +91,7 @@ export default function DailyForecast({ coords }: Props) {
             </div>
 
             {/* Max temp */}
-            <span className="w-10 text-left font-mono text-sm text-gray-500">
+            <span className="text-left font-mono text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
               {Math.round(day.day.maxtemp_c)}°C
             </span>
           </div>

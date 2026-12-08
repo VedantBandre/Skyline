@@ -45,16 +45,17 @@ export default function AdditionalInfo ({ coords } : Props) {
     return (
         <Card 
         title="Zusatzinfo" 
-        childrenClassName="grid grid-cols-1 md:grid-cols-2 gap-2 2xl:gap-1 pb-1">
+        className="@container"
+        childrenClassName="weather-details">
             {rows.map(({ label, value, Icon }) => (
-                <div className="flex justify-between items-center-safe md:pl-2 md:pr-4 md:py-1 2xl:py-1 2xl:px-2" key={value}>
+                <div className="weather-detail" key={value}>
                     
-                    <div className="flex gap-4 items-center-safe">
-                        <Icon className="dark:invert size-8"></Icon>
+                    <div className="flex min-w-0 items-center gap-2">
+                        <Icon className="size-8 shrink-0 dark:invert"></Icon>
                         <span className="text-gray-700/75 dark:text-gray-300/75 pt-1">{label}</span>
                     </div>
                     
-                    <span className="pt-1">
+                    <span className="shrink-0 pt-1">
                         {data.current[value]}
                     </span>
                 </div>

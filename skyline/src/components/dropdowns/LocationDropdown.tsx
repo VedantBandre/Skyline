@@ -13,9 +13,9 @@ export function LocationDropdown ({ location, setLocation } : Props) {
     
   return (
     <Select value={location} onValueChange={(value) => value && setLocation(value)}>
-      <SelectTrigger className="w-full xs:w-[180px]">
-            <SelectValue>
-                {displayValue}
+      <SelectTrigger aria-label="Ort" className="min-w-0 w-full md:w-[180px]">
+            <SelectValue className="min-w-0">
+                <span className="truncate">{displayValue}</span>
             </SelectValue>
         </SelectTrigger>
         <SelectContent className="z-1001 p-2 max-h-45 overflow-y-auto">
