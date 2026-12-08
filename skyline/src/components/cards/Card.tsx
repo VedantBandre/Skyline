@@ -2,32 +2,26 @@ import clsx from "clsx";
 import { type ReactNode } from "react";
 
 type Props = {
-    children: ReactNode,
-    title: string,
-    className?: string,
-    childrenClassName?: string
-}
+    children: ReactNode;
+    title: string;
+    className?: string;
+    childrenClassName?: string;
+};
 
-// p-3 rounded-xl bg-linear-to-br from-gray-300/60 to-gray-600 shadow-md flex flex-col gap-4
-
-export default function Card({ children, title, childrenClassName }: Props) {
+export default function Card({ children, title, className, childrenClassName }: Props) {
     return (
-        <div className="
-        p-4
-        rounded-lg
-        shadow-md
-        bg-white dark:bg-gradient-to-br dark:from-zinc-800 dark:to-zinc-900
-        text-zinc-900 dark:text-white
-        flex flex-col gap-3
-        transition-all duration-300
-        mx-1
-        2xlh-full
-        border dark:border-none
-        ">
+        <div className={clsx(
+            "flex min-w-0 flex-col gap-3 rounded-lg border bg-white p-4 text-zinc-900 shadow-md",
+            "dark:border-transparent dark:bg-gradient-to-br dark:from-zinc-800 dark:to-zinc-900 dark:text-white",
+            className,
+        )}>
             <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-            <div className={clsx(childrenClassName, 'animate-[fade-in_0.6s_ease-out_forwards] 2xl:flex-1 text-gray-600 dark:text-gray-200')}>
+            <div className={clsx(
+                "min-w-0 text-gray-600 motion-safe:animate-[fade-in_0.6s_ease-out_forwards] dark:text-gray-200",
+                childrenClassName,
+            )}>
                 {children}
             </div>
         </div>
-    )
+    );
 }

@@ -127,6 +127,44 @@
   }
 } */
 
+@layer components {
+  .daily-forecast-row {
+    @apply grid grid-cols-[minmax(5.75rem,1fr)_2rem_3rem_minmax(0,2fr)] items-center gap-2;
+  }
+
+  .temperature-range {
+    @apply grid grid-cols-[3rem_minmax(0,1fr)_3rem] items-center gap-1;
+  }
+
+  .weather-details {
+    @apply grid grid-cols-1 gap-2 pb-1;
+  }
+
+  @container (min-width: 410px) {
+    .weather-details {
+      @apply grid-cols-2;
+    }
+  }
+
+  .weather-detail {
+    @apply flex items-center justify-between gap-2 py-1;
+  }
+
+  .hourly-forecast {
+    @apply flex gap-2 overflow-x-auto rounded-sm pb-3 pt-2;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-zinc-300) transparent;
+  }
+
+  .dark .hourly-forecast {
+    scrollbar-color: var(--color-zinc-700) transparent;
+  }
+
+  .hourly-forecast-item {
+    @apply flex w-24 shrink-0 flex-col items-center gap-3 p-2 text-center 2xl:w-28 2xl:gap-4 2xl:p-3;
+  }
+}
+
 /* Fade-in animation for cards & skeletons */
 @keyframes fade-in {
   from { 

@@ -12,13 +12,13 @@ export function MapTypeDropdown ({ mapType, setMapType } : Props) {
 
   return (
     <Select value={mapType} onValueChange={(value) => value && setMapType(value)}>
-        <SelectTrigger className="w-full xs:w-[180px]">
-            <SelectValue placeholder="Kartentyp">
-                {currentLabel}
+        <SelectTrigger aria-label="Kartentyp" className="min-w-0 w-full md:w-[180px]">
+            <SelectValue className="min-w-0" placeholder="Kartentyp">
+                <span className="truncate">{currentLabel}</span>
             </SelectValue>
         </SelectTrigger>
         
-        <SelectContent className="z-[1001] p-2">
+        <SelectContent className="z-[1001] min-w-52 p-2">
             {weatherMapTypes.map((type) => (
                 <SelectItem key={type.value} value={type.value} className='capitalize'>
                     {type.label}
