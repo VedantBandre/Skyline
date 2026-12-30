@@ -1,69 +1,61 @@
 # Skyline
-Skyline is a high-performance, responsive weather visualization platform built with React and TypeScript. It integrates real-time meteorological data with interactive geospatial mapping to provide a comprehensive weather intelligence interface.
 
-**Live Demo:** [skyline-murex-omega.vercel.app](https://skyline-murex-omega.vercel.app/)
-<p />
-<img width="1600" height="900" alt="desktop" src="https://github.com/user-attachments/assets/85128e50-3746-4c44-8120-2bb3130f3a49" />
-<!-- <br />
-<img width="300" height="900" alt="mobile" src="https://github.com/user-attachments/assets/d17bbc74-ace5-4d16-9b14-3cb14d732238" />
-</div> -->
+[Open Skyline](https://skyline-murex-omega.vercel.app/)
 
+Skyline shows current conditions, the next 24 hours and a three-day forecast for a city or a point on the map. Times follow the selected location, even when your device is in another time zone.
 
+## Using the forecast
 
-## Technical Stack
+- Pick a city or click the map. The current conditions card shows the location returned by WeatherAPI and when the observation was updated.
+- Swipe through the hourly forecast or select an hour to see the full condition, rain and snow chances, precipitation amount and wind gusts. With the strip focused, use the left and right arrow keys, Home and End.
+- The compact percentage shows the higher of the rain and snow probabilities. A snowflake indicates that snow is more likely. Each daily temperature bar uses the same three-day scale.
+- Choose temperature, precipitation, wind or pressure for the current map overlay. Selecting a forecast hour changes the details below the strip. The map stays on the current hour.
+- Switch between English and German or light and dark mode. The browser remembers the last location, language and theme when local storage is available.
 
-* **Framework:** React 19 with Vite for optimized build tooling
-* **Language:** TypeScript for type-safe state management and API integration
-* **Styling:** Tailwind CSS v4 utilizing the OKLCH color space for high-perceptual accuracy in UI design
-* **Mapping:** Leaflet and MapTiler SDK for vector tile rendering and geospatial overlays
-* **Data Validation:** Zod for runtime schema validation of third-party API responses
-* **Deployment:** Vercel (CI/CD)
+## Local setup
 
-## Core Features
+Use Node.js 24 and npm. The app lives in the `skyline` subdirectory.
 
-* **Dynamic Geospatial Overlays:** Implementation of specialized tile layers from WeatherAPI to visualize temperature, precipitation, and atmospheric pressure directly on an interactive map.
-* **Geocoding & Location Persistence:** Users can query global locations via a dropdown system or direct map interaction, utilizing coordinate-based data fetching.
-* **Performance Optimization:** Integrated React Suspense with custom skeleton loading states to maintain a smooth UI during asynchronous data retrieval.
-* **Responsive Layout Engine:** A specialized CSS Grid and Flexbox architecture that maintains uniform card dimensions across mobile, tablet, and desktop viewports.
-* **Adaptive Theme System:** Native dark mode support using CSS variables and Tailwind's custom variant engine, optimized for reduced eye strain in low-light environments.
-
-## Architecture and Design Patterns
-
-### 1. Data Integrity and Validation
-The application utilizes Zod to define rigorous schemas for incoming weather data. This ensures the UI is resilient against unexpected changes in third-party API payloads, particularly when transitioning between API subscription tiers.
-
-### 2. Modern Typography and Color
-Leverages the Geist Variable font family for optimal legibility and the OKLCH color model to ensure consistent contrast ratios and accessibility across different display technologies.
-
-### 3. Modular Component Design
-The project follows a modular structure where the mapping logic, legend systems, and weather forecast cards are encapsulated as reusable components, facilitating easier testing and scalability.
-
-## Environment Setup
-
-To run the project locally, you will need to configure the following environment variables in a `.env` file:
-
-```env
-VITE_WEATHER_API_KEY=your_weather_api_key
-VITE_MAPTILER_API_KEY=your_maptiler_api_key
+```sh
+git clone https://github.com/VedantBandre/Skyline.git
+cd Skyline/skyline
+npm ci
 ```
 
-## Installation
-1. Clone the repository
-2. Install dependencies
-3. Start the development server
+Create `skyline/.env.local` in the repository with your [WeatherAPI](https://www.weatherapi.com/) and [MapTiler](https://www.maptiler.com/) keys.
 
-```bash
-git clone https://github.com/VedantBandre/skyline.git
-npm install
+```dotenv
+VITE_API_KEY=your_weatherapi_key
+VITE_MAPTILER_API_KEY=your_maptiler_key
+```
+
+These client-side values are visible in the browser. Use keys intended for browser use and apply provider restrictions where available. Keep local credentials out of Git.
+
+```sh
 npm run dev
 ```
 
-## Development Challenges Overcome
-* **Synchronizing Map Overlays:** Addressed issues regarding tile layer refresh rates and timestamp synchronization to ensure weather overlays match real-time data.
+## Verification
 
-* **Responsive Dashboarding:** Solved CSS Grid "cell-stretching" issues to ensure that heterogeneous content (hourly vs. daily forecasts) maintains a unified height and width in a dashboard view.
+Run the following from the app directory. The automated tests use local fixtures and require no keys.
 
-* **State Management:** Managed complex cross-component state for coordinates and map types without unnecessary re-renders.
+```sh
+npm test
+npm run lint
+npm run build
+npm run preview
+```
+
+For the browser checks, install Chromium once with `npx playwright install chromium` and run `npm run test:ui`. These tests intercept network requests and use a fixed clock.
+
+## How it works
+
+The React and TypeScript dashboard uses a single [three-day forecast](https://www.weatherapi.com/docs/forecast-api/) for the selected city or coordinates. Zod checks the fields before rendering. TanStack Query caches forecasts by location, refreshes them every five minutes while visible and keeps the last successful data for that location if a refresh fails.
+
+Condition codes drive local German and English descriptions and SVG icons. Switching languages leaves the weather request unchanged. The hourly forecast uses timestamps for ordering across midnight and daylight-saving transitions.
+
+The map loads separately when it enters view. Leaflet combines the MapTiler basemap with [WeatherAPI forecast tiles](https://www.weatherapi.com/docs/weather-maps/). On small screens the current conditions and hourly strip come first.
 
 ## License
-Distributed under the GPL 3.0 License. See LICENSE for more information.
+
+[GNU General Public License v3.0](LICENSE)
