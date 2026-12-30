@@ -113,6 +113,103 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
   expect(requests).toBe(1);
 });
 
+test.describe("Android layouts", () => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  test.beforeEach(async ({ page }) => {
+    await page.route("https://api.weatherapi.com/**", route => route.fulfill({ json: fixture }));
+    await page.route("https://weathermaps.weatherapi.com/**", route => route.fulfill({
+      contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" />',
+    }));
+  });
+
+  test("rotation and split screen keep the selected hour visible and the map centered", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const hour = page.locator(".hourly-forecast-item").nth(6);
+    await hour.tap();
+    await expect(page.locator(".map-time")).toContainText("Morgen 05:00");
+    await expect(page.locator(".leaflet-marker-icon")).toBeVisible();
+
+    for (const [width, height] of [[800, 1280], [600, 800], [832, 384], [384, 832], [780, 360], [360, 780], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await expect(hour).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(() => hour.evaluate(el => {
+        const item = el.getBoundingClientRect();
+        const strip = el.parentElement!.getBoundingClientRect();
+        return Math.max(strip.left - item.left, item.right - strip.right);
+      }), { message: "Selected hour at " + width }).toBeLessThanOrEqual(1);
+      await expect.poll(() => page.locator(".skyline-map").evaluate(map => {
+        const panel = map.getBoundingClientRect();
+        const pin = map.querySelector(".leaflet-marker-icon")!.getBoundingClientRect();
+        return Math.abs(pin.left + 12 - (panel.left + panel.width / 2));
+      })).toBeLessThan(2);
+    }
+  });
+
+  test("enlarged text keeps the forecast, midnight label and map controls separate", async ({ page }) => {
+    await page.clock.setFixedTime(observation - 10 * 3600_000);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/");
+    await page.addStyleTag({ content: "html { -webkit-text-size-adjust: 150% }" });
+    await page.locator(".hourly-forecast-item").nth(11).tap();
+    await page.locator(".map-panel").scrollIntoViewIfNeeded();
+    await expect(page.locator(".leaflet-tile-loaded").first()).toBeAttached();
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const language of ["de", "en"]) {
+      await page.locator("label").filter({ has: page.locator('input[value="' + language + '"]') }).tap();
+      await expect(page.locator(".map-time")).toContainText(language === "de" ? "Morgen" : "Tomorrow");
+      for (const width of [320, 360, 384, 800, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const collisions = await page.evaluate(() => {
+          const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+          const pairs = [
+            [".temperature", ".sun-event"], [".day-change", ".hourly-forecast-item:has(.day-change) time"],
+            [".map-time", ".leaflet-control-zoom"], [".map-key", ".leaflet-control-attribution"],
+          ];
+          const overlap = pairs.filter(([a, b]) => {
+            const x = box(a), y = box(b);
+            return x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top;
+          });
+          const cards = document.querySelectorAll(
+            "header, [data-slot=select-value] span, .weather-card, .daily-forecast-row, .current-stats, .hourly-forecast-item, .weather-details > div",
+          );
+          const overflow = [document.documentElement, ...cards].filter(el => el.scrollWidth > el.clientWidth + 1);
+          return [...overlap, ...overflow.map(el => el.className)];
+        });
+        expect(collisions, language + " at " + width).toEqual([]);
+      }
+    }
+  });
+
+  test("landscape menus and controls clear the cutout and gesture area", async ({ page }) => {
+    await page.setViewportSize({ width: 780, height: 320 });
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { left: 36, bottom: 28 } });
+    await page.goto("/");
+    await expect(page.locator(".current")).toBeVisible();
+    await page.addStyleTag({ content: "html { -webkit-text-size-adjust: 150% }" });
+    await page.evaluate(() => document.fonts.ready);
+    expect((await page.locator("h1").boundingBox())!.x).toBeGreaterThanOrEqual(36);
+    expect(await page.locator("header").evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    for (const name of ["Ort", "Kartentyp"]) {
+      await page.getByRole("combobox", { name, exact: true }).tap();
+      const last = page.getByRole("option").last();
+      await last.scrollIntoViewIfNeeded();
+      const item = (await last.boundingBox())!;
+      expect(item.y + item.height).toBeLessThanOrEqual(320 - 28);
+      await last.tap();
+      await expect(page.getByRole("listbox")).toBeHidden();
+    }
+    await expect(page.locator(".details")).toBeVisible();
+    await expect.poll(() => page.locator(".details").evaluate(el => {
+      window.scrollTo(0, document.body.scrollHeight);
+      return window.innerHeight - el.getBoundingClientRect().bottom;
+    })).toBeGreaterThanOrEqual(27);
+  });
+});
+
 test("the repository link opens separately and fits beside both toggles at 320px", async ({ page }) => {
   const repo = "https://github.com/VedantBandre/Skyline";
   await page.context().route(repo, route => route.fulfill({ contentType: "text/html", body: "Skyline" }));

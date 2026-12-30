@@ -83,7 +83,7 @@ function SelectContent({
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
           className={cn(
-            "relative max-h-(--available-height) w-(--anchor-width) min-w-36 max-w-(--available-width)",
+            "dashboard-menu relative w-(--anchor-width) min-w-36 max-w-(--available-width)",
             "overflow-x-hidden overflow-y-auto rounded-lg border border-input bg-popover p-1 text-popover-foreground shadow-md",
             className,
           )}
