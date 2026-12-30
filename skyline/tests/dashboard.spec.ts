@@ -66,6 +66,9 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
         await page.locator("label").filter({ has: page.locator('input[value="' + value + '"]') }).click();
       }
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.getByRole("banner").getByRole("link")).toHaveAccessibleName(
+        lang === "en" ? "Skyline On GitHub (Opens In A New Tab)" : "Skyline auf GitHub (öffnet in neuem Tab)",
+      );
       await expect(hours.nth(1)).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator(".daily h2")).toHaveText(lang === "en" ? "Daily Forecast" : "Tagesvorhersage");
       await expect(page.locator(".details h2")).toHaveText(lang === "en" ? "More Details" : "Weitere Details");
@@ -107,6 +110,40 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
     }
   }
   expect(requests).toBe(1);
+});
+
+test("the repository link opens separately and fits beside both toggles at 320px", async ({ page }) => {
+  const repo = "https://github.com/VedantBandre/Skyline";
+  await page.context().route(repo, route => route.fulfill({ contentType: "text/html", body: "Skyline" }));
+  await page.route("https://api.weatherapi.com/**", route => route.fulfill({ json: fixture }));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const link = header.getByRole("link", { name: /GitHub/ });
+  await expect(link).toHaveAttribute("href", repo);
+  await expect(link.locator("use")).toBeVisible();
+  await header.getByRole("combobox", { name: "Kartentyp" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  const row = await header.locator("h1, a, [role=radiogroup]").evaluateAll(elements =>
+    elements.map(el => {
+      const { left, right, top, height } = el.getBoundingClientRect();
+      return { left, right, center: top + height / 2 };
+    }),
+  );
+  expect(row).toHaveLength(4);
+  for (let i = 1; i < row.length; i++) {
+    expect(row[i].left).toBeGreaterThan(row[i - 1].right);
+    expect(Math.abs(row[i].center - row[0].center)).toBeLessThan(1);
+  }
+  expect(row[3].right).toBeLessThanOrEqual(320);
+  const opened = page.waitForEvent("popup");
+  await page.keyboard.press("Enter");
+  const popup = await opened;
+  await expect(popup).toHaveURL(repo);
+  expect(await popup.evaluate(() => window.opener === null)).toBe(true);
+  await popup.close();
+  await expect(page).toHaveURL("/");
 });
 
 test("daily bars share a scale and keep single temperatures inside both ends at 320px", async ({ page }) => {
