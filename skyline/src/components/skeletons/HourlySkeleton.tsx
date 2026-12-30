@@ -1,9 +1,12 @@
+import { useLanguage } from "../../i18n";
 import Card from "../cards/Card";
 import { Skeleton } from "../ui/skeleton";
 
 export function HourlySkeleton() {
+    const { text } = useLanguage();
+
     return (
-        <Card title="24-Stunden Vorhersage">
+        <Card title={text.hourlyForecast}>
             <div className="hourly-forecast overflow-hidden">
                 {Array.from({ length: 15 }, (_, index) => (
                     <div className="hourly-forecast-item" key={index}>

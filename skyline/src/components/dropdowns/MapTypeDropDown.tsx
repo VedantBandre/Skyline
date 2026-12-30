@@ -1,37 +1,34 @@
-import type { Dispatch, SetStateAction } from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import type { Dispatch, SetStateAction } from "react";
+import { mapTypes, useLanguage } from "../../i18n";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 type Props = {
-    mapType : string
-    setMapType : Dispatch<SetStateAction<string>>
+    mapType: string;
+    setMapType: Dispatch<SetStateAction<string>>;
+};
+
+export function MapTypeDropdown({ mapType, setMapType }: Props) {
+    const { text } = useLanguage();
+    const selectedType = mapTypes.find((type) => type === mapType);
+    const currentLabel = selectedType ? text.mapTypes[selectedType] : text.mapType;
+
+    return (
+        <Select value={mapType} onValueChange={(value) => value && setMapType(value)}>
+            <SelectTrigger aria-label={text.mapType} title={currentLabel} className="min-w-0 w-full md:w-[180px]">
+                <SelectValue className="min-w-0">
+                    <span className="truncate">{currentLabel}</span>
+                </SelectValue>
+            </SelectTrigger>
+
+            <SelectContent className="min-w-[min(14rem,var(--available-width))]">
+                {mapTypes.map((type) => (
+                    <SelectItem key={type} value={type}>
+                        <span className="whitespace-normal [overflow-wrap:anywhere]">
+                            {text.mapTypes[type]}
+                        </span>
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+    );
 }
-
-export function MapTypeDropdown ({ mapType, setMapType } : Props) {
-  // human readable label lookup
-  const currentLabel = weatherMapTypes.find(t => t.value === mapType)?.label;
-
-  return (
-    <Select value={mapType} onValueChange={(value) => value && setMapType(value)}>
-        <SelectTrigger aria-label="Kartentyp" className="min-w-0 w-full md:w-[180px]">
-            <SelectValue className="min-w-0" placeholder="Kartentyp">
-                <span className="truncate">{currentLabel}</span>
-            </SelectValue>
-        </SelectTrigger>
-        
-        <SelectContent className="min-w-56">
-            {weatherMapTypes.map((type) => (
-                <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                </SelectItem>
-            ))}
-        </SelectContent>
-    </Select>
-  )
-}
-
-const weatherMapTypes = [
-    { value: "tmp2m", label: "Temperatur" },
-    { value: "precip", label: "Niederschlag" },
-    { value: "pressure", label: "Luftdruck" },
-    { value: "wind", label: "Windgeschwindigkeit" }
-];

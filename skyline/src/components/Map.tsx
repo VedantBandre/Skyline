@@ -1,10 +1,11 @@
-import { MapContainer, TileLayer, Marker, useMap, useMapEvent } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, ZoomControl, useMap, useMapEvent } from 'react-leaflet'
 import { icon } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import type { Coords } from '../types';
+import { useLanguage } from '../i18n';
 import { useEffect } from 'react';
 import { MaptilerLayer } from '@maptiler/leaflet-maptilersdk';
 
@@ -26,7 +27,8 @@ type Props = {
 }
 
 export default function Map ({ coords, onMapClick, mapType } : Props) {
-    const {lat, lon} = coords
+    const {lat, lon} = coords;
+    const { language, text } = useLanguage();
 
     const timestamp = getWeatherApiTimestamp();
     
@@ -34,8 +36,10 @@ export default function Map ({ coords, onMapClick, mapType } : Props) {
         <MapContainer
             center={[lat, lon]}
             zoom={6}
+            zoomControl={false}
             className="skyline-map h-full w-full overflow-hidden rounded-lg"
         >
+            <ZoomControl key={`zoom-${language}`} zoomInTitle={text.zoomIn} zoomOutTitle={text.zoomOut} />
             <MapInteraction onMapClick={onMapClick} coords={coords} />
             <MapTileLayer />
             <TileLayer
@@ -44,7 +48,7 @@ export default function Map ({ coords, onMapClick, mapType } : Props) {
                 opacity={0.45}
                 crossOrigin={false}
             />
-            <Marker position={[lat, lon]} icon={locationMarker} />
+            <Marker key={`marker-${language}`} position={[lat, lon]} icon={locationMarker} alt={text.locationMarker} />
         </MapContainer>
     );
 }

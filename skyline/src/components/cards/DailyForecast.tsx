@@ -1,6 +1,6 @@
 import Card from "./Card";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { getWeather } from "../../api";
+import { useLanguage } from "../../i18n";
+import { useWeather } from "../../lib/useWeather";
 import WeatherIcon from "../WeatherIcon";
 import type { Coords } from "../../types";
 
@@ -8,21 +8,12 @@ type Props = {
   coords: Coords;
 };
 
-const formatDate = (dateStr: string) => {
-  const date = new Date(dateStr.replace(/-/g, "/"));
-  const options: Intl.DateTimeFormatOptions = {
-    weekday: "long",
-  };
-  return date.toLocaleString("de-DE", options);
-};
-
 export default function DailyForecast({ coords }: Props) {
-  const { data } = useSuspenseQuery({
-    queryKey: ["weather", coords],
-    queryFn: () => getWeather({ lat: coords.lat, lon: coords.lon }),
-  });
+  const { data } = useWeather(coords);
+  const { locale, text } = useLanguage();
+  const weekdayOptions = { weekday: "long", timeZone: "UTC" } as const;
+  const number = new Intl.NumberFormat(locale, { useGrouping: false });
 
-  // 🔹 Compute global min/max for scaling
   const temps = data.forecast.forecastday.flatMap((day) => [
     day.day.mintemp_c,
     day.day.maxtemp_c,
@@ -34,33 +25,34 @@ export default function DailyForecast({ coords }: Props) {
 
   return (
     <Card
-      title="Tägliche Vorhersage"
+      title={text.dailyForecast}
       className="grow"
       childrenClassName="grid grow gap-1"
     >
       {data.forecast.forecastday.map((day) => (
         <div
           key={day.date}
-        className="daily-forecast-row">
+          className="daily-forecast-row"
+        >
 
           {/* Day */}
-          <p className="font-medium">
-            {formatDate(day.date)}
-          </p>
+          <time className="font-medium [overflow-wrap:anywhere]" dateTime={day.date}>
+            {new Date(day.date + "T00:00:00Z").toLocaleDateString(locale, weekdayOptions)}
+          </time>
 
           {/* Icon */}
-          <WeatherIcon src={day.day.condition.icon} />
+          <WeatherIcon src={day.day.condition.icon} alt={day.day.condition.text} />
 
           {/* Avg temp */}
           <p className="text-right font-mono text-sm whitespace-nowrap">
-            {Math.round(day.day.avgtemp_c)}°C
+            {number.format(Math.round(day.day.avgtemp_c))}°C
           </p>
 
           {/* Temperature range graph */}
           <div className="temperature-range">
             {/* Min temp */}
             <span className="text-right font-mono text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
-              {Math.round(day.day.mintemp_c)}°C
+              {number.format(Math.round(day.day.mintemp_c))}°C
             </span>
 
             {/* Graph */}
@@ -92,7 +84,7 @@ export default function DailyForecast({ coords }: Props) {
 
             {/* Max temp */}
             <span className="text-left font-mono text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
-              {Math.round(day.day.maxtemp_c)}°C
+              {number.format(Math.round(day.day.maxtemp_c))}°C
             </span>
           </div>
         </div>

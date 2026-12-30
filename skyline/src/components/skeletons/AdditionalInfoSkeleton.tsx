@@ -1,9 +1,12 @@
+import { useLanguage } from "../../i18n";
 import Card from "../cards/Card";
 import { Skeleton } from "../ui/skeleton";
 
 export function AdditionalInfoSkeleton() {
+    const { text } = useLanguage();
+
     return (
-        <Card title="Zusatzinfo" className="@container" childrenClassName="weather-details">
+        <Card title={text.additionalInfo} className="@container" childrenClassName="weather-details">
             {Array.from({ length: 4 }, (_, index) => (
                 <div className="weather-detail" key={index}>
                     <div className="flex min-w-0 items-center gap-2">

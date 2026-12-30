@@ -1,42 +1,34 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { getWeather } from "../../api";
 import Card from "./Card";
 import WeatherIcon from "../WeatherIcon";
+import { useLanguage } from "../../i18n";
+import { useWeather } from "../../lib/useWeather";
 import type { Coords } from "../../types";
 
 type Props = {
-    coords : Coords
-}
-
-const formatHour = (hourStr: string) => {
-    const date = new Date(hourStr.replace(/-/g, "/"));
-    const options: Intl.DateTimeFormatOptions = {
-        hour: "numeric",
-        minute: "numeric",
-    };
-    return date.toLocaleTimeString("de-DE", options);
+    coords: Coords;
 };
 
 export default function HourlyForecast({ coords }: Props) {
-
-    const { data } = useSuspenseQuery({
-    queryKey: ["weather", coords],
-    queryFn: () => getWeather({ lat: coords.lat, lon: coords.lon }),
-    });
+    const { data } = useWeather(coords);
+    const { locale, text } = useLanguage();
+    const timeOptions = { hour: "2-digit", minute: "2-digit", timeZone: "UTC" } as const;
+    const number = new Intl.NumberFormat(locale, { useGrouping: false });
 
     return (
-        <Card title="24-Stunden Vorhersage">
-            <div className="hourly-forecast" tabIndex={0} role="region" aria-label="Stündliche Vorhersage">
+        <Card title={text.hourlyForecast}>
+            <div className="hourly-forecast" tabIndex={0} role="region" aria-label={text.hourlyForecastRegion}>
                 {data.forecast.forecastday[0].hour.map(hour => (
                     <div key={hour.time} className="hourly-forecast-item">
-                        <p>{formatHour(hour.time)}</p>
+                        {/* The API supplies city-local time without an offset. Formatting in UTC preserves it. */}
+                        <time dateTime={hour.time.replace(" ", "T")}>
+                            {new Date(hour.time.replace(" ", "T") + "Z").toLocaleTimeString(locale, timeOptions)}
+                        </time>
                         <WeatherIcon className="2xl:size-16" src={hour.condition.icon} />
-                        <p>{Math.round(hour.temp_c)} °C</p>
-                        <p className="min-h-10 text-sm capitalize">{hour.condition.text}</p>
+                        <p>{number.format(Math.round(hour.temp_c))} °C</p>
+                        <p className="min-h-10 max-w-full text-sm [overflow-wrap:anywhere]">{hour.condition.text}</p>
                     </div>
                 ))}
             </div>
         </Card>
-    )
-    
+    );
 }
