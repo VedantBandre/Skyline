@@ -1,30 +1,29 @@
 # Skyline
 
-[Open Skyline](https://skyline-murex-omega.vercel.app/)
+An interactive weather dashboard built with **React**, **TypeScript**, **TanStack Query** and **Zod**. [Open the live demo](https://skyline-murex-omega.vercel.app/)
 
-Skyline shows current conditions, the next 24 hours and a three-day forecast for a city or a point on the map. Times follow the selected location, even when your device is in another time zone.
+![Skyline in English dark mode showing the temperature map over Europe, current conditions in Saarbrücken, hourly and daily forecasts, and detailed readings](docs/skyline-dashboard.png)
 
-## Using the forecast
+Pick a city or drop a pin to see current conditions, an hourly forecast for the next 24 hours and a three-day outlook. Select a future hour to see how the wind, visibility and chance of rain change. The map and **More Details** follow your selection while the current conditions card keeps showing the latest observation.
 
-- Pick a city or click the map. The current conditions card shows the location, update time, feels-like temperature, precipitation in millimeters and humidity.
-- The tab icon follows current conditions at the selected location, even when you browse a future hour. Rain and snow take priority. Sleet and ice pellets use the snow scene, while freezing rain and drizzle use the rain scene.
-- Swipe through the hourly forecast or select an hour to see the full description, chances of rain and snow, and precipitation amount. With the strip focused, use the left and right arrow keys, Home and End.
-- The compact percentage shows the higher of the rain and snow probabilities. A snowflake indicates that snow is more likely. Daily bars show the low and high on a shared three-day scale. Snow and ice use pale blue, cool rain uses blue, mild temperatures use green, and warmer temperatures shift from yellow to orange and red.
-- Choose temperature, precipitation, air pressure or wind from **Map Type**. Step through the forecast using the map arrows or the hourly strip. **Now** returns to current conditions.
-- **More Details** shows wind speed, gusts, direction, air pressure, cloud cover, visibility, dew point and UV index. Its time label follows the selected hour. The main card always shows current conditions.
-- Switch between English and German or light and dark mode. The browser remembers the last location, language and theme when local storage is available.
+## From a map pin to a forecast
 
-## Launching Skyline on Android
+Skyline runs in the browser and calls WeatherAPI and MapTiler directly. Vercel serves the [Vite build](skyline/vite.config.ts). The interface uses Tailwind CSS and [Base UI](skyline/src/components/ui/select.tsx).
 
-Open Skyline in a regular Brave tab and wait for the forecast to load. Choose **Add to Home screen**, then **Install** if offered. Launch from the new Sunset icon. Skyline requests a standalone window without the browser address bar. Android’s status and navigation controls can remain visible.
+1. **Check the cache.** [TanStack Query](skyline/src/lib/useWeather.ts) uses the city or coordinates in the query key `["forecast", location]`. Return to a city within five minutes and its cached forecast is still fresh.
+2. **Fetch one forecast.** The [API client](skyline/src/api.ts) gets current, hourly and daily readings in one WeatherAPI request. It cancels superseded requests, sets a 12-second timeout and retries transient failures once. On HTTP 429, Skyline displays a rate limit message and a **Retry** button.
+3. **Validate the response.** A [Zod schema](skyline/src/schemas/weatherSchema.ts) checks coordinates, time zones, dates and readings before the result enters the cache. A missing wind gust reading leaves the rest of the forecast usable. TypeScript infers the `WeatherForecast` type from that same schema.
+4. **Render the forecast.** [All four cards](skyline/src/App.tsx) share the result. Selecting an hour or switching between English and German uses the same data. TanStack Query refreshes the active forecast every five minutes while the page is visible.
 
-If an older shortcut still opens a tab or shows a generic icon, create a fresh one. A shortcut created from a preview opens that preview. See the [Android checks](docs/android.md) for device testing.
+## Maps and local time
 
-Open Skyline online once and let the forecast load. After the browser saves the dashboard, you can reopen it offline. Skyline stores one forecast on the device and shows it only for the matching city or map pin while the observation is less than 24 hours old. The notice shows the observation date and time in that location. Reconnecting requests fresh weather after an offline launch and enables the map. Clearing site data removes offline access until the next online visit.
+[React Leaflet](skyline/src/components/Map.tsx) combines the MapTiler base map with temperature, precipitation, air pressure or wind tiles. The [map panel](skyline/src/components/MapPanel.tsx) loads its code only when it’s in view and the first forecast request has finished. Switching layers fetches new tiles without refetching the forecast.
 
-## Local setup
+The [hourly timeline](skyline/src/lib/forecast.ts) orders readings by timestamp and displays them in the selected location’s time zone. This keeps repeated hours distinct when daylight saving time ends. WeatherAPI timestamps [map tiles](skyline/src/lib/weatherMap.ts) on the hour in UTC. In Mumbai, selecting 15:00 brings up the 15:30 local map, the tile that falls within that forecast hour.
 
-Use Node.js 24 and npm. The app lives in the `skyline` subdirectory.
+## Run locally
+
+Use Node.js 24 and npm.
 
 ```sh
 git clone https://github.com/VedantBandre/Skyline.git
@@ -32,43 +31,30 @@ cd Skyline/skyline
 npm ci
 ```
 
-Create `skyline/.env.local` in the repository with your [WeatherAPI](https://www.weatherapi.com/) and [MapTiler](https://www.maptiler.com/) keys.
+Create `.env.local` in the app directory with keys from [WeatherAPI](https://www.weatherapi.com/) and [MapTiler](https://www.maptiler.com/).
 
 ```dotenv
 VITE_API_KEY=your_weatherapi_key
 VITE_MAPTILER_API_KEY=your_maptiler_key
 ```
 
-These client-side values are visible in the browser. Use keys intended for browser use and apply provider restrictions where available. Keep local credentials out of Git.
+Vite includes these values in the browser bundle. Use keys intended for browser use, apply provider restrictions where available and keep `.env.local` out of Git.
 
 ```sh
 npm run dev
 ```
 
-## Verification
+## Tests and builds
 
-Run the following from the app directory. The automated tests use local fixtures and require no keys.
+Run these commands from `skyline/`. The [tests](skyline/tests) use local fixtures and require no API keys. Install Chromium once with `npx playwright install chromium` before running the browser tests.
 
-```sh
-npm test
-npm run lint
-npm run build
-npm run preview
-```
-
-For the browser checks, install Chromium once with `npx playwright install chromium` and run `npm run test:ui`. These tests intercept network requests and use a fixed clock.
-
-## How it works
-
-The React and TypeScript dashboard uses a single [three-day forecast](https://www.weatherapi.com/docs/forecast-api/) for the selected city or coordinates. Zod checks the fields before rendering. TanStack Query caches forecasts by location, refreshes them every five minutes while visible and keeps the last successful data for that location if a refresh fails.
-
-Condition codes drive local German and English descriptions and SVG icons. Switching languages leaves the weather request unchanged. The hourly forecast uses timestamps for ordering across midnight and daylight-saving transitions.
-
-The tab icon uses the same forecast and clock. On dry days it shows night outside daylight hours, sunrise for the first hour of daylight and sunset for the last. Between those hours, March through May and September through November show spring and autumn, reversed south of the equator. Other months use the sunrise or sunset scene closest in time. When sun times are unavailable, the app uses the provider’s day flag and local noon.
-
-The map downloads separately when it enters view and the first forecast has loaded or returned an error. Leaflet combines the MapTiler basemap with [WeatherAPI forecast tiles](https://www.weatherapi.com/docs/weather-maps/). Above zoom level 6 it scales the available weather tiles. The map clock shows the tile's local time. Tiles are issued on whole UTC hours, so a forecast hour in Mumbai can show a map time of 15:30 for a 15:00 selection.
-
-More Details uses the existing forecast for the selected location. Changing layers or stepping through hours makes no extra forecast requests. On small screens the current conditions and hourly strip come first.
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run Node.js tests for schema validation, retries, time zones and forecast calculations. |
+| `npm run test:ui` | Run Playwright tests for map interactions, keyboard navigation, responsive layouts and both languages. |
+| `npm run lint` | Check the code with ESLint. |
+| `npm run build` | Type-check the project and create a production build with Vite. |
+| `npm run preview` | Serve the production build locally. |
 
 ## License
 
