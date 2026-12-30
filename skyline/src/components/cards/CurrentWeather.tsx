@@ -16,7 +16,9 @@ export default function CurrentWeather({ data, now }: Props) {
   const condition = getCondition(code, isDay, language);
   const event = nextSunEvent(data, now);
   const SunIcon = event?.event === "sunrise" ? Sunrise : Sunset;
-  const direction = language === "de" ? current.wind_dir.replaceAll("E", "O") : current.wind_dir;
+  const precipitation = current.precip_mm == null
+    ? text.noReading
+    : new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(current.precip_mm) + " mm";
   const updated = formatTime(current.last_updated_epoch, location.tz_id, locale);
 
   return (
@@ -48,7 +50,7 @@ export default function CurrentWeather({ data, now }: Props) {
       </div>
       <dl className="current-stats">
         <div><dt>{text.feelsLike}</dt><dd>{Math.round(current.feelslike_c)} °C</dd></div>
-        <div><dt>{text.wind}</dt><dd>{direction} {Math.round(current.wind_kph)} km/h</dd></div>
+        <div><dt>{text.precipitation}</dt><dd>{precipitation}</dd></div>
         <div><dt>{text.humidity}</dt><dd>{current.humidity} %</dd></div>
       </dl>
     </Card>

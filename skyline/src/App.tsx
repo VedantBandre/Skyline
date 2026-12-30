@@ -11,6 +11,8 @@ import LanguageToggle from "./components/LanguageToggle";
 import LightDarkToggle, { type Theme } from "./components/LightDarkToggle";
 import MapPanel from "./components/MapPanel";
 import { LanguageContext, useLanguage, type Language } from "./i18n";
+import { upcomingHours, type ForecastTimeline } from "./lib/forecast";
+import type { MapType } from "./lib/weatherMap";
 import { pinFromLocation, validLocation } from "./lib/locations";
 import { useClock } from "./lib/useClock";
 import { usePreference } from "./lib/usePreference";
@@ -20,11 +22,25 @@ export default function App() {
   const [language, setLanguage] = usePreference<Language>("language", "de", v => v === "de" || v === "en");
   const [theme, setTheme] = usePreference<Theme>("theme", "dark", v => v === "dark" || v === "light");
   const [location, setLocation] = usePreference<string>("location", "Saarbrücken", validLocation);
-  const [mapType, setMapType] = useState("tmp2m");
-  const now = useClock();
+  const [mapType, setMapType] = useState<MapType>("tmp2m");
+  const [selectedTime, setSelectedTime] = useState<number>();
   const forecast = useWeather(location);
   const { data } = forecast;
+  const now = useClock(data);
   const pin = pinFromLocation(location);
+  const hours = data ? upcomingHours(data, now) : [];
+  const timeline: ForecastTimeline = {
+    hours,
+    index: Math.max(0, hours.findIndex(hour => hour.time_epoch === selectedTime)),
+    onSelect: index => setSelectedTime(index === 0 ? undefined : hours[index]?.time_epoch),
+  };
+
+  const selectedHour = hours[timeline.index];
+
+  function selectLocation(next: string) {
+    setSelectedTime(undefined);
+    setLocation(next);
+  }
 
   useLayoutEffect(() => {
     document.documentElement.lang = language;
@@ -37,7 +53,7 @@ export default function App() {
         <header className="dashboard-header">
           <h1>Skyline</h1>
           <div className="dropdowns">
-            <LocationDropdown location={pin ? "custom" : location} setLocation={setLocation} />
+            <LocationDropdown location={pin ? "custom" : location} setLocation={selectLocation} />
             <MapTypeDropdown mapType={mapType} setMapType={setMapType} />
           </div>
           <div className="preferences">
@@ -51,16 +67,23 @@ export default function App() {
             coords={pin ?? data?.location}
             mapType={mapType}
             now={now}
-            onMapClick={(lat, lon) => setLocation(lat.toFixed(4) + "," + lon.toFixed(4))}
+            zone={data?.location.tz_id}
+            timeline={timeline}
+            onMapClick={(lat, lon) => selectLocation(lat.toFixed(4) + "," + lon.toFixed(4))}
           />
           {(forecast.isError || forecast.isPaused) && <ForecastNotice forecast={forecast} />}
           {forecast.isLoading && <ForecastSkeleton />}
           {data && (
             <>
               <CurrentWeather data={data} now={now} />
-              <HourlyForecast key={location} data={data} now={now} />
+              <HourlyForecast key={location} timeline={timeline} zone={data.location.tz_id} now={now} />
               <DailyForecast data={data} now={now} />
-              <AdditionalInfo current={data.current} />
+              <AdditionalInfo
+                current={data.current}
+                hour={selectedHour?.time_epoch > now / 1000 ? selectedHour : undefined}
+                zone={data.location.tz_id}
+                now={now}
+              />
             </>
           )}
         </main>

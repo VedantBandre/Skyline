@@ -1,6 +1,12 @@
 import type { WeatherForecast } from "../schemas/weatherSchema";
 
-type ForecastHour = WeatherForecast["forecast"]["forecastday"][number]["hour"][number];
+export type ForecastHour = WeatherForecast["forecast"]["forecastday"][number]["hour"][number];
+export type ForecastTimeline = {
+    hours: ForecastHour[];
+    index: number;
+    onSelect: (index: number) => void;
+};
+
 type SunEvent = { event: "sunrise" | "sunset"; time: string };
 
 const secondsPerHour = 60 * 60;
@@ -103,6 +109,20 @@ function sunEpoch(date: string, time: string, timeZone: string): number | null {
 
     // The provider gives no offset for a repeated civil time. Use its first occurrence.
     return candidates.length ? Math.min(...candidates) : null;
+}
+
+export function localSunTimes(forecast: WeatherForecast, nowMs: number) {
+    const { tz_id: timeZone } = forecast.location;
+    const { date, time } = cityParts(nowMs, timeZone);
+    const astro = forecast.forecast.forecastday.find(day => day.date === date)?.astro;
+    const rise = astro && parseSunTime(astro.sunrise);
+    const set = astro && parseSunTime(astro.sunset);
+    return {
+        month: Number(date.slice(5, 7)),
+        time,
+        sunrise: rise ? sunEpoch(date, rise, timeZone) : null,
+        sunset: set ? sunEpoch(date, set, timeZone) : null,
+    };
 }
 
 export function nextSunEvent(forecast: WeatherForecast, nowMs: number): SunEvent | null {

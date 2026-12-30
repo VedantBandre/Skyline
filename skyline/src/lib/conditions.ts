@@ -113,3 +113,14 @@ export function getCondition(code: number, isDay: boolean, language: Language) {
     const [short, full] = language === "de" ? condition[1] : condition[2];
     return { short, full, icon: iconFor(condition, isDay) };
 }
+
+// Thunderstorms share an icon, but may bring rain, snow or neither.
+export function precipitationType(code: number) {
+    const icon = getConditionIcon(code, true);
+    if (icon === "snow" || icon === "ice" || code === 1279 || code === 1282) return "snow";
+    if (icon === "freezing") return "freezing";
+    if (icon === "rain" || icon === "drizzle" || icon === "cloudSunRain" || code === 1273 || code === 1276) {
+        return "rain";
+    }
+    return null;
+}

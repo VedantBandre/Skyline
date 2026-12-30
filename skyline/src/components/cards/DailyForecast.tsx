@@ -1,4 +1,5 @@
 import { useLanguage } from "../../i18n";
+import { temperatureFill } from "../../lib/temperatureRange";
 import { localDate } from "../../lib/forecast";
 import { getCondition } from "../../lib/conditions";
 import type { WeatherForecast } from "../../schemas/weatherSchema";
@@ -22,6 +23,9 @@ export default function DailyForecast({ data, now }: { data: WeatherForecast; no
           const offset = (Date.parse(date) - today) / 86_400_000;
           const label = [text.today, text.tomorrow][offset] ?? weekday.format(new Date(date));
           const condition = getCondition(day.condition.code, true, language);
+          const middle = (day.mintemp_c + day.maxtemp_c) / 2;
+          const center = range ? (middle - min) / range * 100 : 50;
+          const width = range ? (day.maxtemp_c - day.mintemp_c) / range * 100 : 0;
           return (
             <div className="daily-forecast-row" key={date}>
               <time dateTime={date}>{label}</time>
@@ -35,8 +39,10 @@ export default function DailyForecast({ data, now }: { data: WeatherForecast; no
               </span>
               <span className="temperature-range" aria-hidden>
                 <span style={{
-                  left: (range ? (day.mintemp_c - min) / range * 100 : 50) + "%",
-                  right: (range ? (max - day.maxtemp_c) / range * 100 : 50) + "%",
+                  background: temperatureFill(day.mintemp_c, day.maxtemp_c, day.condition.code),
+                  // Keep even a 4px single-temperature marker on its track.
+                  left: `clamp(2px, ${center}%, 100% - 2px)`,
+                  width: width + "%",
                 }} />
               </span>
               <span>

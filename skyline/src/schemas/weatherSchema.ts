@@ -19,21 +19,28 @@ const LocationSchema = z.object({
   }),
 });
 
+const detailFields = {
+  // A missing detail should not invalidate the entire forecast.
+  gust_kph: z.number().nullish(),
+  wind_kph: z.number().nullish(),
+  wind_degree: z.number().nullish(),
+  wind_dir: z.string().nullish(),
+  pressure_mb: z.number().nullish(),
+  cloud: z.number().nullish(),
+  dewpoint_c: z.number().nullish(),
+  vis_km: z.number().nullish(),
+  uv: z.number().nullish(),
+};
+
 const CurrentSchema = z.object({
   last_updated_epoch: z.number(),
   temp_c: z.number(),
   is_day: z.number(),
   condition: ConditionSchema,
-  wind_kph: z.number(),
-  wind_degree: z.number(),
-  wind_dir: z.string(),
-  pressure_mb: z.number(),
+  precip_mm: z.number().nullish(),
   humidity: z.number(),
-  cloud: z.number(),
   feelslike_c: z.number(),
-  dewpoint_c: z.number(),
-  vis_km: z.number(),
-  uv: z.number(),
+  ...detailFields,
 });
 
 const HourSchema = z.object({
@@ -44,7 +51,7 @@ const HourSchema = z.object({
   precip_mm: z.number(),
   chance_of_rain: z.number(),
   chance_of_snow: z.number(),
-  gust_kph: z.number(),
+  ...detailFields,
 });
 
 const AstroSchema = z.object({
