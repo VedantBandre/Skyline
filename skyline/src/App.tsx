@@ -35,6 +35,8 @@ export default function App() {
     onSelect: index => setSelectedTime(index === 0 ? undefined : hours[index]?.time_epoch),
   };
 
+  const selectedHour = hours[timeline.index];
+
   function selectLocation(next: string) {
     setSelectedTime(undefined);
     setLocation(next);
@@ -76,7 +78,12 @@ export default function App() {
               <CurrentWeather data={data} now={now} />
               <HourlyForecast key={location} timeline={timeline} zone={data.location.tz_id} now={now} />
               <DailyForecast data={data} now={now} />
-              <AdditionalInfo current={data.current} />
+              <AdditionalInfo
+                current={data.current}
+                hour={selectedHour?.time_epoch > now / 1000 ? selectedHour : undefined}
+                zone={data.location.tz_id}
+                now={now}
+              />
             </>
           )}
         </main>

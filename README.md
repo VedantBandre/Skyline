@@ -6,12 +6,12 @@ Skyline shows current conditions, the next 24 hours and a three-day forecast for
 
 ## Using the forecast
 
-- Pick a city or click the map. The current conditions card shows the location returned by WeatherAPI and when the observation was updated.
+- Pick a city or click the map. The current conditions card shows the location, update time, feels-like temperature, precipitation in millimeters and humidity.
 - The tab icon follows current conditions at the selected location, even when you browse a future hour. Rain and snow take priority. Sleet and ice pellets use the snow scene, while freezing rain and drizzle use the rain scene.
-- Swipe through the hourly forecast or select an hour to see the full condition, rain and snow chances, precipitation amount and wind gusts. With the strip focused, use the left and right arrow keys, Home and End.
-- The compact percentage shows the higher of the rain and snow probabilities. A snowflake indicates that snow is more likely. Each daily temperature bar uses the same three-day scale.
-- Choose **Map Layers** for regional temperature, precipitation, wind or air pressure. Step through the forecast using the map arrows or the hourly strip. **Now** returns both to the current hour.
-- Choose **At Pin** to see a local hourly reading and its trend. Pick a city or click the map to compare feels-like temperature, rain or snow chance, humidity, cloud cover, gusts, UV index, visibility or dew point. Gaps indicate missing readings.
+- Swipe through the hourly forecast or select an hour to see the full description, chances of rain and snow, and precipitation amount. With the strip focused, use the left and right arrow keys, Home and End.
+- The compact percentage shows the higher of the rain and snow probabilities. A snowflake indicates that snow is more likely. Daily bars show the low and high on a shared three-day scale. Snow and ice use pale blue, cool rain uses blue, mild temperatures use green, and warmer temperatures shift from yellow to orange and red.
+- Choose temperature, precipitation, air pressure or wind from **Map Type**. Step through the forecast using the map arrows or the hourly strip. **Now** returns to current conditions.
+- **More Details** shows wind speed, gusts, direction, air pressure, cloud cover, visibility, dew point and UV index. Its time label follows the selected hour. The main card always shows current conditions.
 - Switch between English and German or light and dark mode. The browser remembers the last location, language and theme when local storage is available.
 
 ## Local setup
@@ -60,7 +60,7 @@ The tab icon uses the same forecast and clock. On dry days it shows night outsid
 
 The map loads separately when it enters view. Leaflet combines the MapTiler basemap with [WeatherAPI forecast tiles](https://www.weatherapi.com/docs/weather-maps/). Above zoom level 6 it scales the available weather tiles. The map clock shows the tile's local time. Tiles are issued on whole UTC hours, so a forecast hour in Mumbai can show a map time of 15:30 for a 15:00 selection.
 
-Pin readings use the selected location's existing hourly forecast. Changing metrics or stepping through pin hours makes no extra forecast requests. On small screens the current conditions and hourly strip come first.
+More Details uses the existing forecast for the selected location. Changing layers or stepping through hours makes no extra forecast requests. On small screens the current conditions and hourly strip come first.
 
 ## License
 

@@ -1,12 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { overlayEpoch, overlayTimestamp, isOverlay, overlays, pinMetrics } from "../src/lib/weatherMap.ts";
+import { overlayEpoch, overlayTimestamp, overlays } from "../src/lib/weatherMap.ts";
 import { formatTime } from "../src/lib/forecast.ts";
 
-test("only regional layers can form weather tile paths", () => {
+test("the map offers exactly the four regional forecast layers", () => {
   assert.deepEqual(overlays, ["tmp2m", "precip", "pressure", "wind"]);
-  for (const layer of overlays) assert.ok(isOverlay(layer));
-  for (const metric of pinMetrics) assert.equal(isOverlay(metric.label), false);
 });
 
 test("tile hours follow UTC across a year boundary and the current frame never looks ahead", () => {

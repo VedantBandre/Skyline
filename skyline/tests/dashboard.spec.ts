@@ -8,6 +8,7 @@ const fixture = {
   location: { name: "Saarbrücken", tz_id: "Europe/Berlin", lat: 49.23, lon: 7 },
   current: {
     last_updated_epoch: observation / 1000, condition, temp_c: -12, is_day: 0,
+    precip_mm: 0.25, gust_kph: 127,
     wind_kph: 108, wind_degree: 45, wind_dir: "NE", pressure_mb: 1014, humidity: 99,
     cloud: 100, feelslike_c: -21, dewpoint_c: -13.1, vis_km: 3, uv: 0,
   },
@@ -22,7 +23,8 @@ const fixture = {
       hour: Array.from({ length: 24 }, (_, i) => ({
         time_epoch: midnight / 1000 + (24 * day + i) * 3600,
         is_day: Number(i >= 8 && i < 17), condition, temp_c: -13, precip_mm: 0.4,
-        chance_of_rain: 70, chance_of_snow: 0, gust_kph: 116, humidity: i + 10,
+        chance_of_rain: 70, chance_of_snow: 0, gust_kph: 116, wind_kph: 80, wind_degree: 270,
+        wind_dir: "W", pressure_mb: 1002, cloud: 50, vis_km: 5, uv: 0, dewpoint_c: i - 16,
       })),
     })),
   },
@@ -46,6 +48,13 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
   const hours = page.locator(".hourly-forecast-item");
   await expect(hours).toHaveCount(24);
   await expect(hours.first()).toContainText("Jetzt");
+  const stats = page.locator(".current-stats");
+  await expect(stats.locator("dt")).toHaveText(["Gefühlt", "Niederschlag", "Luftfeuchte"]);
+  await expect(stats.locator("dd").nth(1)).toHaveText("0,25 mm");
+  const details = page.locator(".weather-details");
+  await expect(details.locator("dd")).toHaveText([
+    "108 km/h", "127 km/h", "NO 45°", "1014 hPa", "100 %", "3 km", "-13,1 °C", "0",
+  ]);
   await hours.first().press("ArrowRight");
   await expect(hours.nth(1)).toBeFocused();
   await expect(page.locator(".hour-details")).toContainText("Morgen 00:00");
@@ -64,9 +73,20 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
         await expect(page.locator(".hourly h2")).toHaveText("Next 24 Hours");
         await expect(page.locator(".hour-details")).toContainText("Patches Of Freezing Drizzle Nearby");
         await expect(page.locator(".current-stats")).toContainText("Feels Like");
-        await expect(page.locator(".hour-details")).toContainText("km/h");
+        await expect(stats).toContainText("Precipitation");
+        await expect(stats).toContainText("0.25 mm");
+        await expect(details.locator("dt")).toHaveText([
+          "Wind Speed", "Wind Gusts", "Wind Direction", "Air Pressure",
+          "Cloud Cover", "Visibility", "Dew Point", "UV Index",
+        ]);
+        await expect(page.locator(".details time")).toHaveText("Tomorrow 00:00");
+        await expect(details.locator("dd")).toHaveText([
+          "80 km/h", "116 km/h", "W 270°", "1002 hPa", "50 %", "5 km", "-16 °C", "0",
+        ]);
       }
       await page.evaluate(() => document.fonts.ready);
+      const columns = await details.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+      expect([2, 4]).toContain(columns);
       const splitWords = await page.locator(".condition-label [aria-hidden]").evaluate(el => {
         const words = [...(el.textContent ?? "").matchAll(/\p{Letter}+/gu)];
         return words.filter(word => {
@@ -78,7 +98,7 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
       });
       expect(splitWords).toEqual([]);
       const overflow = await page.evaluate(() => {
-        const elements = document.querySelectorAll("header, .weather-card, .daily-forecast-row, .hour-details, .current-stats");
+        const elements = document.querySelectorAll("header, .weather-card, .daily-forecast-row, .hour-details, .current-stats, .weather-details > div");
         return [document.documentElement, ...elements]
           .filter(el => el.scrollWidth > el.clientWidth + 1)
           .map(el => el.className || el.nodeName);
@@ -87,6 +107,36 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
     }
   }
   expect(requests).toBe(1);
+});
+
+test("daily bars share a scale and keep single temperatures inside both ends at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const ranges = [[0, 0, 1213], [14, 20, 1000], [40, 40, 1000]];
+  const forecastday = fixture.forecast.forecastday.map((entry, i) => {
+    const [mintemp_c, maxtemp_c, code] = ranges[i];
+    return { ...entry, day: { ...entry.day, mintemp_c, maxtemp_c, condition: { code } } };
+  });
+  await page.route("https://api.weatherapi.com/**", route =>
+    route.fulfill({ json: { ...fixture, forecast: { forecastday } } }));
+  await page.goto("/");
+  const bars = page.locator(".temperature-range span");
+  await expect(bars).toHaveCount(3);
+  const geometry = await bars.evaluateAll(elements => elements.map(element => {
+    const bar = element.getBoundingClientRect();
+    const track = element.parentElement!.getBoundingClientRect();
+    return {
+      left: bar.left - track.left, right: track.right - bar.right,
+      width: bar.width, track: track.width, fill: getComputedStyle(element).backgroundImage,
+    };
+  }));
+  for (const bar of geometry) {
+    expect(bar.width).toBeGreaterThanOrEqual(4);
+    expect(bar.fill).toContain("linear-gradient");
+  }
+  expect(geometry[0].left).toBeCloseTo(0, 1);
+  expect(geometry[1].left).toBeCloseTo(geometry[1].track * 14 / 40, 1);
+  expect(geometry[1].right).toBeCloseTo(geometry[1].track / 2, 1);
+  expect(geometry[2].right).toBeCloseTo(0, 1);
 });
 
 test("a rate-limited request can be retried without losing controls", async ({ page }) => {
@@ -100,7 +150,7 @@ test("a rate-limited request can be retried without losing controls", async ({ p
   expect(requests).toBe(2);
 });
 
-test("map overlays and pin humidity follow the selected hour across local midnight", async ({ page }) => {
+test("four regional overlays follow the selected hour across local midnight", async ({ page }) => {
   const tileOrigin = "https://weathermaps.weatherapi.com";
   const tile = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" />';
   const tilePaths: string[] = [];
@@ -114,8 +164,8 @@ test("map overlays and pin humidity follow the selected hour across local midnig
     return route.fulfill({ contentType: "image/svg+xml", body: tile });
   });
 
-  const expectFrameAtNativeZoom = async (timestamp: string) => {
-    const path = "/tmp2m/tiles/" + timestamp + "/6/";
+  const expectFrameAtNativeZoom = async (timestamp: string, type = "tmp2m") => {
+    const path = "/" + type + "/tiles/" + timestamp + "/6/";
     await expect.poll(() => tilePaths.some(tile => tile.startsWith(path))).toBe(true);
     const tiles = page.locator('img[src^="' + tileOrigin + path + '"]');
     await expect(tiles.first()).toHaveClass(/leaflet-tile-loaded/);
@@ -146,88 +196,71 @@ test("map overlays and pin humidity follow the selected hour across local midnig
   await expectFrameAtNativeZoom("2026012100");
   expect(tilePaths.every(path => path.split("/")[4] === "6")).toBe(true);
 
-  const regionalTileCount = tilePaths.length;
-  await page.getByRole("combobox", { name: "Kartentyp" }).click();
-  await page.getByRole("option", { name: "Luftfeuchte", exact: true }).click();
-  const pin = page.locator(".map-pin-forecast");
   const mapTime = page.locator(".map-time");
-  await expect(pin).toContainText(/11\s*%/);
-  await expect(mapTime).toContainText("01:00");
-  await expect(page.locator(".map-legend")).toHaveCount(0);
-  await expect(page.locator('img[src^="' + tileOrigin + '/"]')).toHaveCount(0);
+  const selector = page.getByRole("combobox", { name: "Kartentyp" });
+  for (const [label, type] of [["Niederschlag", "precip"], ["Luftdruck", "pressure"], ["Wind", "wind"]]) {
+    await selector.click();
+    await expect(page.getByRole("option")).toHaveText(["Temperatur", "Niederschlag", "Luftdruck", "Wind"]);
+    await page.getByRole("option", { name: label, exact: true }).click();
+    await expectFrameAtNativeZoom("2026012100", type);
+    await expect(mapTime).toContainText("01:00");
+    await expect(page.locator(".map-legend")).toContainText(label);
+    await expect(page.locator(".details time")).toHaveText("Morgen 01:00");
+  }
 
   await page.locator("label").filter({ has: page.locator('input[value="en"]') }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(hours.nth(2)).toHaveAttribute("aria-pressed", "true");
   await expect(mapTime).toContainText("01:00");
-  await expect(pin).toContainText(/11\s*%/);
-
   await mapTime.getByRole("button", { name: "Now", exact: true }).click();
   await expect(hours.first()).toHaveAttribute("aria-pressed", "true");
-  await expect(pin).toContainText(/33\s*%/);
-  expect(tilePaths).toHaveLength(regionalTileCount);
+  await expect(page.locator(".details .card-heading")).toContainText("Now");
+  await expect(page.locator(".weather-details")).toContainText("NE 45°");
   expect(forecastRequests).toBe(1);
 });
 
-test("missing tiles and pin readings leave other map modes usable at 320px", async ({ page }) => {
+test("missing tiles and readings stay distinct from zero precipitation at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.route("https://api.weatherapi.com/**", route => route.fulfill({ json: fixture }));
+  await page.route("https://api.weatherapi.com/**", route => route.fulfill({ json: {
+    ...fixture,
+    current: { ...fixture.current, precip_mm: 0, gust_kph: null },
+  } }));
   await page.goto("/");
   const map = page.locator(".map-panel");
   await map.scrollIntoViewIfNeeded();
   await expect(map.getByRole("status")).toHaveText("Kartenebene nicht verfügbar");
-
-  const modes = page.getByRole("combobox", { name: "Kartentyp" });
-  await modes.click();
-  await page.getByRole("option", { name: "Bewölkung" }).click();
-  const pin = map.locator(".map-pin-forecast");
-  await expect(pin).toContainText("Keine Angabe");
-  await expect(pin.locator("svg")).toHaveCount(0);
-
-  await modes.click();
-  await page.getByRole("option", { name: "Schneechance" }).click();
-  await expect(pin.locator("strong")).toHaveText("0 %");
+  await expect(page.locator(".current-stats")).toContainText("0 mm");
+  await expect(page.locator(".weather-details")).toContainText("Keine Angabe");
   await map.getByRole("button", { name: "Nächste Stunde" }).click();
   await expect(map.locator("time")).toHaveText("Morgen 00:00");
   await expect(page.locator(".hourly-forecast-item").nth(1)).toHaveAttribute("aria-pressed", "true");
-  await expect(map.getByRole("status")).toHaveCount(0);
-  await expect(page.locator(".daily h2")).toHaveText("Tagesvorhersage");
+  await expect(page.locator(".weather-details")).toContainText("116 km/h");
   const zoom = await map.locator(".leaflet-control-zoom").boundingBox();
   const clock = await map.locator(".map-time").boundingBox();
   expect(zoom!.x + zoom!.width).toBeLessThan(clock!.x);
 });
 
-test("map modes fit on desktop and scroll to the last option with End in landscape", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.route("https://api.weatherapi.com/**", route => route.fulfill({ json: fixture }));
-  await page.goto("/");
-
-  const modes = page.getByRole("combobox", { name: "Kartentyp" });
-  const popup = page.locator('[data-slot="select-content"]');
-  const options = popup.getByRole("option");
-  const last = options.last();
-  await modes.click();
-  await expect(options).toHaveCount(13);
-  await expect(last).toHaveText("Taupunkt");
-  await expect(popup).toBeInViewport({ ratio: 1 });
-  await expect.poll(() => popup.evaluate(menu => menu.scrollHeight - menu.clientHeight)).toBeLessThanOrEqual(1);
-  await expect(last).toBeInViewport({ ratio: 1 });
-
-  await page.keyboard.press("Escape");
-  await expect(popup).toBeHidden();
+test("all four layers are keyboard accessible in landscape and a map click still sets a location", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
+  const requests: string[] = [];
+  await page.route("https://api.weatherapi.com/**", route => {
+    requests.push(new URL(route.request().url()).searchParams.get("q")!);
+    return route.fulfill({ json: fixture });
+  });
+  await page.goto("/");
+  const modes = page.getByRole("combobox", { name: "Kartentyp" });
   await modes.press("Enter");
-  await expect(options).toHaveCount(13);
-  await expect.poll(() => popup.evaluate(menu => menu.scrollHeight - menu.clientHeight)).toBeGreaterThan(1);
-  await expect(last).not.toBeInViewport();
-
+  const options = page.getByRole("option");
+  await expect(options).toHaveCount(4);
+  await expect(options.first()).toBeFocused();
   await page.keyboard.press("End");
-  await expect(last).toBeFocused();
-  await expect(last).toBeInViewport({ ratio: 1 });
-  await expect.poll(() => popup.evaluate(menu => menu.scrollTop)).toBeGreaterThan(0);
+  await expect(options.last()).toBeFocused();
+  await expect(options.last()).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Enter");
-  await expect(popup).toBeHidden();
-  await expect(modes.locator('[data-slot="select-value"]')).toHaveText("Taupunkt");
+  await expect(modes.locator('[data-slot="select-value"]')).toHaveText("Wind");
+  await page.locator(".skyline-map").click({ position: { x: 180, y: 100 } });
+  await expect(page.getByRole("combobox", { name: "Ort", exact: true })).toContainText("Kartenpunkt");
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests[1]).toMatch(/^-?\d+\.\d+,-?\d+\.\d+$/);
 });
 
 test("the favicon follows current weather and the selected city's local time", async ({ page }) => {

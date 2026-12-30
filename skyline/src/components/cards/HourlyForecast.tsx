@@ -106,7 +106,6 @@ export default function HourlyForecast({ timeline, zone, now }: Props) {
           {(rain > 0 || !snow) && <span>{text.rain} {rain} %</span>}
           {snow > 0 && <span>{text.snow} {snow} %</span>}
           <span>{amount} mm</span>
-          <span>{text.gusts} {Math.round(selected.gust_kph)} km/h</span>
         </p>
       </div>
     </Card>

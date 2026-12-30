@@ -7,7 +7,7 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import type { Coords } from '../types';
 import { useLanguage } from '../i18n';
 import { useEffect, useState } from 'react';
-import { overlayTimestamp, type Overlay } from '../lib/weatherMap';
+import { overlayTimestamp, type MapType } from '../lib/weatherMap';
 import MapLegend from './MapLegend';
 import { MaptilerLayer } from '@maptiler/leaflet-maptilersdk';
 
@@ -25,7 +25,7 @@ const locationMarker = icon({
 type Props = {
     coords?: Coords
     onMapClick: (lat: number, lon: number) => void
-    layer?: Overlay
+    layer: MapType
     epoch: number
 }
 
@@ -44,9 +44,7 @@ export default function Map ({ coords, onMapClick, layer, epoch } : Props) {
             <ZoomControl key={`zoom-${language}`} zoomInTitle={text.zoomIn} zoomOutTitle={text.zoomOut} />
             <MapInteraction onMapClick={onMapClick} coords={coords} />
             <MapTileLayer />
-            {layer && (
-                <WeatherLayer key={`${layer}-${timestamp}`} layer={layer} timestamp={timestamp} />
-            )}
+            <WeatherLayer key={`${layer}-${timestamp}`} layer={layer} timestamp={timestamp} />
             {coords && <Marker key={language} position={[coords.lat, coords.lon]} icon={locationMarker} alt={text.locationMarker} />}
         </MapContainer>
     );
@@ -78,7 +76,7 @@ function MapInteraction({
 }
 
 
-function WeatherLayer({ layer, timestamp }: { layer: Overlay; timestamp: string }) {
+function WeatherLayer({ layer, timestamp }: { layer: MapType; timestamp: string }) {
     const { text } = useLanguage();
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);

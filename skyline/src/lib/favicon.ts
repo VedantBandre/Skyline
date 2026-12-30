@@ -1,5 +1,5 @@
 import type { WeatherForecast } from "../schemas/weatherSchema";
-import { getConditionIcon } from "./conditions.ts";
+import { precipitationType } from "./conditions.ts";
 import { localSunTimes } from "./forecast.ts";
 
 type Scene = "rain" | "snow" | "sunrise" | "sunset" | "night" | "spring" | "autumn";
@@ -7,15 +7,8 @@ const hour = 60 * 60 * 1000;
 
 export function faviconScene(weather: WeatherForecast, nowMs: number): Scene {
   const { current, location } = weather;
-  const { code } = current.condition;
-  const icon = getConditionIcon(code, current.is_day === 1);
-
-  // The dashboard shares one thunder icon across rain, snow and nearby storms.
-  if (icon === "snow" || icon === "ice" || code === 1279 || code === 1282) return "snow";
-  if (icon === "rain" || icon === "drizzle" || icon === "freezing" ||
-      icon === "cloudSunRain" || icon === "cloudMoonRain" || code === 1273 || code === 1276) {
-    return "rain";
-  }
+  const precipitation = precipitationType(current.condition.code);
+  if (precipitation) return precipitation === "snow" ? "snow" : "rain";
 
   const { month, time, sunrise, sunset } = localSunTimes(weather, nowMs);
   let morning = time < "12:00";

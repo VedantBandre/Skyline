@@ -1,10 +1,6 @@
-import { Layers, MapPin } from "lucide-react";
 import { useLanguage } from "../../i18n";
-import { isOverlay, overlays, pinMetrics, type MapType } from "../../lib/weatherMap";
-import {
-  Select, SelectContent, SelectGroup, SelectItem, SelectLabel,
-  SelectSeparator, SelectTrigger, SelectValue,
-} from "../ui/select";
+import { overlays, type MapType } from "../../lib/weatherMap";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 type Props = {
   mapType: MapType;
@@ -13,7 +9,7 @@ type Props = {
 
 export function MapTypeDropdown({ mapType, setMapType }: Props) {
   const { text } = useLanguage();
-  const currentLabel = isOverlay(mapType) ? text.mapTypes[mapType] : text[mapType];
+  const currentLabel = text.mapTypes[mapType];
 
   return (
     <Select<MapType> value={mapType} onValueChange={value => value && setMapType(value)}>
@@ -23,23 +19,9 @@ export function MapTypeDropdown({ mapType, setMapType }: Props) {
         </SelectValue>
       </SelectTrigger>
       <SelectContent className="min-w-[min(14rem,var(--available-width))]">
-        <SelectGroup>
-          <SelectLabel className="flex items-center gap-2 font-medium">
-            <Layers size={14} aria-hidden />{text.mapLayers}
-          </SelectLabel>
-          {overlays.map(type => (
-            <SelectItem key={type} value={type}>{text.mapTypes[type]}</SelectItem>
-          ))}
-        </SelectGroup>
-        <SelectSeparator />
-        <SelectGroup>
-          <SelectLabel className="flex items-center gap-2 font-medium">
-            <MapPin size={14} aria-hidden />{text.atPin}
-          </SelectLabel>
-          {pinMetrics.map(({ label }) => (
-            <SelectItem key={label} value={label}>{text[label]}</SelectItem>
-          ))}
-        </SelectGroup>
+        {overlays.map(type => (
+          <SelectItem key={type} value={type}>{text.mapTypes[type]}</SelectItem>
+        ))}
       </SelectContent>
     </Select>
   );

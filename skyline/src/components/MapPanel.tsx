@@ -2,8 +2,7 @@ import { Component, lazy, Suspense, useEffect, useRef, useState, type ComponentP
 import { useLanguage } from "../i18n";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatTime, localDate, type ForecastTimeline } from "../lib/forecast";
-import { isOverlay, overlayEpoch, pinMetrics, type MapType } from "../lib/weatherMap";
-import MapPinForecast from "./MapPinForecast";
+import { overlayEpoch, type MapType } from "../lib/weatherMap";
 import { Skeleton } from "./ui/skeleton";
 
 const Map = lazy(() => import("./Map"));
@@ -31,9 +30,7 @@ type Props = Pick<ComponentProps<typeof Map>, "coords" | "onMapClick"> & {
 export default function MapPanel({ mapType, timeline, zone, now, ...props }: Props) {
   const { text } = useLanguage();
   const hour = timeline.hours[timeline.index];
-  const layer = isOverlay(mapType) ? mapType : undefined;
-  const metric = pinMetrics.find(item => item.label === mapType);
-  const epoch = layer ? overlayEpoch(now, hour) : hour?.time_epoch;
+  const epoch = overlayEpoch(now, hour);
   const panel = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -55,11 +52,10 @@ export default function MapPanel({ mapType, timeline, zone, now, ...props }: Pro
         <Suspense fallback={placeholder}>
           {visible ? (
             <>
-              <Map {...props} layer={layer} epoch={epoch ?? now / 1000} />
-              {zone && hour && epoch !== undefined && (
+              <Map {...props} layer={mapType} epoch={epoch} />
+              {zone && hour && (
                 <MapTime timeline={timeline} epoch={epoch} now={now} zone={zone} />
               )}
-              {metric && zone && <MapPinForecast metric={metric} timeline={timeline} zone={zone} />}
             </>
           ) : placeholder}
         </Suspense>

@@ -1,9 +1,9 @@
 import { useLanguage } from "../i18n";
-import type { Overlay } from "../lib/weatherMap";
+import type { MapType } from "../lib/weatherMap";
 
 // Discrete samples at labeled ticks from WeatherAPI's forecast map legends.
 // https://www.weatherapi.com/docs/weather-maps/
-const legends: Record<Overlay, { unit: string; stops: [number, string][] }> = {
+const legends: Record<MapType, { unit: string; stops: [number, string][] }> = {
   tmp2m: {
     unit: "°C",
     stops: [
@@ -33,7 +33,7 @@ const legends: Record<Overlay, { unit: string; stops: [number, string][] }> = {
   },
 };
 
-export default function MapLegend({ mapType }: { mapType: Overlay }) {
+export default function MapLegend({ mapType }: { mapType: MapType }) {
   const { locale, text } = useLanguage();
   const data = legends[mapType];
   const number = new Intl.NumberFormat(locale, { useGrouping: false });
