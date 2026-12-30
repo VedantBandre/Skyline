@@ -58,6 +58,13 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
       }
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(hours.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".details h2")).toHaveText(lang === "en" ? "More Details" : "Weitere Details");
+      if (lang === "en") {
+        await expect(page.locator(".hourly h2")).toHaveText("Next 24 Hours");
+        await expect(page.locator(".hour-details")).toContainText("Patches Of Freezing Drizzle Nearby");
+        await expect(page.locator(".current-stats")).toContainText("Feels Like");
+        await expect(page.locator(".hour-details")).toContainText("km/h");
+      }
       await page.evaluate(() => document.fonts.ready);
       const splitWords = await page.locator(".condition-label [aria-hidden]").evaluate(el => {
         const words = [...(el.textContent ?? "").matchAll(/\p{Letter}+/gu)];

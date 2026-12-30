@@ -20,6 +20,10 @@ test("each provider code has both labels and a weather icon in either language a
                 assert.notEqual(icon, "unknown", String(code));
                 assert.ok(short.trim(), String(code));
                 assert.ok(full.trim(), String(code));
+                if (language === "en") {
+                    assert.doesNotMatch(short, /\b[a-z]/, String(code));
+                    assert.doesNotMatch(full, /\b[a-z]/, String(code));
+                }
                 assert.equal(icon, getConditionIcon(code, isDay), String(code));
             }
         }
@@ -41,7 +45,7 @@ test("clear skies and day-dependent cloud and rain symbols switch at night", () 
 test("hazard wording retains the type and meaning of the event", () => {
     assert.match(getCondition(1027, true, "en").short, /severe sandstorm/i);
     assert.match(getCondition(1042, false, "de").full, /Luftbelastung/);
-    assert.match(getCondition(1072, true, "en").full, /freezing drizzle nearby/);
+    assert.match(getCondition(1072, true, "en").full, /Freezing Drizzle Nearby/);
     assert.match(getCondition(1201, false, "de").full, /gefrierender Regen/);
     assert.match(getCondition(1264, true, "de").full, /Eiskörnern/);
     assert.match(getCondition(1282, false, "en").full, /thunderstorms.*snow/i);
@@ -51,7 +55,7 @@ test("hazard wording retains the type and meaning of the event", () => {
 test("unknown weather codes degrade to a localized label and neutral icon", () => {
     assert.deepEqual(getCondition(9999, true, "en"), {
         short: "Unknown",
-        full: "Weather condition unknown",
+        full: "Weather Condition Unknown",
         icon: "unknown",
     });
     assert.deepEqual(getCondition(9999, false, "de"), {
