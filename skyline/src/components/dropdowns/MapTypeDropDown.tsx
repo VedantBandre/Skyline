@@ -22,7 +22,7 @@ export function MapTypeDropdown({ mapType, setMapType }: Props) {
           <span className="truncate">{currentLabel}</span>
         </SelectValue>
       </SelectTrigger>
-      <SelectContent className="min-w-[min(14rem,var(--available-width))] max-h-[min(30rem,var(--available-height))]">
+      <SelectContent className="min-w-[min(14rem,var(--available-width))]">
         <SelectGroup>
           <SelectLabel className="flex items-center gap-2 font-medium">
             <Layers size={14} aria-hidden />{text.mapLayers}

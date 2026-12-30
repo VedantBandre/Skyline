@@ -196,3 +196,36 @@ test("missing tiles and pin readings leave other map modes usable at 320px", asy
   const clock = await map.locator(".map-time").boundingBox();
   expect(zoom!.x + zoom!.width).toBeLessThan(clock!.x);
 });
+
+test("map modes fit on desktop and scroll to the last option with End in landscape", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("https://api.weatherapi.com/**", route => route.fulfill({ json: fixture }));
+  await page.goto("/");
+
+  const modes = page.getByRole("combobox", { name: "Kartentyp" });
+  const popup = page.locator('[data-slot="select-content"]');
+  const options = popup.getByRole("option");
+  const last = options.last();
+  await modes.click();
+  await expect(options).toHaveCount(13);
+  await expect(last).toHaveText("Taupunkt");
+  await expect(popup).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => popup.evaluate(menu => menu.scrollHeight - menu.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(last).toBeInViewport({ ratio: 1 });
+
+  await page.keyboard.press("Escape");
+  await expect(popup).toBeHidden();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await modes.press("Enter");
+  await expect(options).toHaveCount(13);
+  await expect.poll(() => popup.evaluate(menu => menu.scrollHeight - menu.clientHeight)).toBeGreaterThan(1);
+  await expect(last).not.toBeInViewport();
+
+  await page.keyboard.press("End");
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => popup.evaluate(menu => menu.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press("Enter");
+  await expect(popup).toBeHidden();
+  await expect(modes.locator('[data-slot="select-value"]')).toHaveText("Taupunkt");
+});
