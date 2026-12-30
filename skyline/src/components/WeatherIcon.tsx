@@ -1,19 +1,15 @@
-// in order to modify WeatherIcon size (from default) when needed
-import clsx from "clsx";
+import { cn } from "@/lib/utils";
 
 type Props = {
-    src: string,
-    className?: string
-}
+    src: string;
+    className?: string;
+    alt?: string;
+};
 
-export default function WeatherIcon ({ src, className } : Props) {
-  return (
-    <div>
-      <img 
-        className={clsx("size-8", className)}
-        src={`https:${src}`}
-        alt="Weather Icon"
-        />
-    </div>
-  );
+export default function WeatherIcon({ src, className, alt = "" }: Props) {
+    return (
+        <div>
+            <img className={cn("size-8", className)} src={`https:${src}`} alt={alt} />
+        </div>
+    );
 }

@@ -1,9 +1,12 @@
+import { useLanguage } from "../../i18n";
 import Card from "../cards/Card";
 import { Skeleton } from "../ui/skeleton";
 
 export function DailySkeleton() {
+    const { text } = useLanguage();
+
     return (
-        <Card title="Tägliche Vorhersage" className="grow" childrenClassName="grid grow gap-1">
+        <Card title={text.dailyForecast} className="grow" childrenClassName="grid grow gap-1">
             {Array.from({ length: 3 }, (_, index) => (
                 <div className="daily-forecast-row" key={index}>
                     <Skeleton className="h-4 w-12" />

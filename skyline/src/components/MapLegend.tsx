@@ -1,3 +1,5 @@
+import { mapTypes, useLanguage, type MapType } from "../i18n";
+
 type Props = {
   mapType: string;
 };
@@ -8,10 +10,12 @@ interface ColorStop {
 }
 
 export default function MapLegend({ mapType }: Props) {
-  const data = mapTypeData[mapType];
+  const { locale, text } = useLanguage();
+  const legendType = mapTypes.find((type) => type === mapType);
+  if (!legendType) return null;
 
-  // Safety check if mapType is undefined or not in the record
-  if (!data) return null;
+  const data = mapTypeData[legendType];
+  const number = new Intl.NumberFormat(locale, { useGrouping: false });
 
   const minValue = data.stops[0].value;
   const maxValue = data.stops[data.stops.length - 1].value;
@@ -29,7 +33,7 @@ export default function MapLegend({ mapType }: Props) {
 
   return (
     <div className="pointer-events-none absolute bottom-6 left-2 z-[1001] w-42 xs:w-64 rounded-sm shadow-lg p-2.5 bg-background/50 backdrop-blur-sm border dark:border-none border-accent/70 flex flex-col gap-1.25">
-      <h3 className="text-xs font-semibold text-foreground px-1">{data.title}</h3>
+      <h3 className="px-1 text-xs font-semibold text-foreground [overflow-wrap:anywhere]">{text.mapTypes[legendType]}</h3>
       <div className="w-full h-2.5 rounded-xs border border-accent/30 overflow-hidden">
         <div
           className="h-full w-[calc(100%+6px)] -ml-[3px]"
@@ -40,13 +44,13 @@ export default function MapLegend({ mapType }: Props) {
       </div>
       <div className="flex justify-between text-[9px] px-1 h-3 font-medium text-muted-foreground">
         <span>
-          {data.stops[0].value}{data.unit}
+          {number.format(minValue)}{data.unit}
         </span>
         <span>
-          {data.stops[Math.floor(data.stops.length / 2)].value}{data.unit}
+          {number.format(data.stops[Math.floor(data.stops.length / 2)].value)}{data.unit}
         </span>
         <span>
-          {data.stops[data.stops.length - 1].value}{data.unit}
+          {number.format(maxValue)}{data.unit}
         </span>
       </div>
     </div>
@@ -54,9 +58,8 @@ export default function MapLegend({ mapType }: Props) {
 }
 
 
-const mapTypeData: Record<string, { title: string; unit: string; stops: ColorStop[] }> = {
+const mapTypeData: Record<MapType, { unit: string; stops: ColorStop[] }> = {
   tmp2m: {
-    title: "Temperatur",
     unit: "°C",
     stops: [
       { value: -30, color: "#4c1d95" }, // Deep Purple (visible on dark)
@@ -69,7 +72,6 @@ const mapTypeData: Record<string, { title: string; unit: string; stops: ColorSto
     ],
   },
   precip: {
-    title: "Niederschlag",
     unit: "mm",
     stops: [
       // 1. Ditch the hidden transparent white for a visible cyan.
@@ -86,7 +88,6 @@ const mapTypeData: Record<string, { title: string; unit: string; stops: ColorSto
     ],
   },
   pressure: {
-    title: "Luftdruck",
     unit: "mb",
     stops: [
       { value: 950, color: "#a855f7" },  // Purple
@@ -97,7 +98,6 @@ const mapTypeData: Record<string, { title: string; unit: string; stops: ColorSto
     ],
   },
   wind: {
-    title: "Windgeschwindigkeit",
     unit: "km/h",
     stops: [
       // Avoid solid white (#f8fafc) or solid black (#020617)

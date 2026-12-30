@@ -1,16 +1,24 @@
-import { Switch } from "./ui/switch";
-import Sun from "/src/assets/sun.svg?react";
-import Moon from "/src/assets/moon.svg?react";
+import { Moon, Sun } from "lucide-react";
+import { useLanguage } from "../i18n";
 import { useTheme } from "./ThemeProvider";
-
+import SlidingToggle from "./ui/sliding-toggle";
 
 export default function LightDarkToggle() {
-    const {theme, toggleTheme} = useTheme()
-    return (
-        <div className="flex items-center gap-2 border dark:border-none dark:bg-zinc-900/75 p-2 rounded-md">
-            <Sun className="size-4 dark:invert opacity-70"/>
-            <Switch aria-label="Dunkles Farbschema" checked={theme === 'dark'} onCheckedChange={toggleTheme}/>
-            <Moon className="size-4 dark:invert opacity-70"/>
-        </div>
-    );
+  const { theme, toggleTheme } = useTheme();
+  const { text } = useLanguage();
+
+  return (
+    <SlidingToggle
+      name="appearance"
+      label={text.appearance}
+      value={theme}
+      options={[
+        { value: "dark", label: text.dark, content: <Moon className="size-4" /> },
+        { value: "light", label: text.light, content: <Sun className="size-4" /> },
+      ]}
+      onChange={nextTheme => {
+        if (nextTheme !== theme) toggleTheme();
+      }}
+    />
+  );
 }
