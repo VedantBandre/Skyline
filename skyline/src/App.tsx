@@ -57,6 +57,7 @@ export default function App() {
             <MapTypeDropdown mapType={mapType} setMapType={setMapType} />
           </div>
           <div className="preferences">
+            <RepositoryLink />
             <LightDarkToggle theme={theme} onChange={setTheme} />
             <LanguageToggle onChange={setLanguage} />
           </div>
@@ -89,6 +90,24 @@ export default function App() {
         </main>
       </div>
     </LanguageContext.Provider>
+  );
+}
+
+function RepositoryLink() {
+  const { text } = useLanguage();
+  return (
+    <a
+      href="https://github.com/VedantBandre/Skyline"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={text.repository}
+      title={text.repository}
+      className="repository-link"
+    >
+      <svg width="24" height="24" aria-hidden="true">
+        <use href="/icons.svg#github-icon" />
+      </svg>
+    </a>
   );
 }
 
