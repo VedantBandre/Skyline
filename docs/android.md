@@ -2,7 +2,7 @@
 
 **Goal** — Tap the Sunset icon on a Galaxy S24 Ultra or Galaxy Tab S9 FE and see the dashboard without Brave’s address bar or tab controls. Keep Android’s status and navigation controls available. A normal visit in Brave should still behave like a website.
 
-**Status** — The Phase 1 standalone launch and Phase 2 layout previews passed on the Galaxy S24 Ultra and Galaxy Tab S9 FE. Phase 3 covers reopening the app, resuming after time away and recovering from a lost connection.
+**Status** — The previews for standalone launch, responsive layouts and connection recovery passed on the Galaxy S24 Ultra and Galaxy Tab S9 FE. Phase 4A covers the transition from the Android launch screen to the dashboard.
 
 ## 1. Standalone launch
 
@@ -35,6 +35,14 @@ Run `npm run test:ui -- tests/android.spec.ts` from `skyline/` for the browser c
 - Change location, language and theme. Close the app and reopen it from the icon. Check that the three choices are restored. Leave Skyline in the background for at least five minutes, then return. The forecast should refresh, though the provider’s observation time may stay the same.
 - With a forecast loaded, disconnect the device. Look for an offline message and the last readings for that location. Change the map hour. Reconnect and check that the weather layer loads for that hour without a page reload. If a forecast request fails while online, use the retry button.
 - If the address bar remains, record the exact installation choice, final origin and a screenshot. Check for preview sign-in redirects outside the app scope. Compare a fresh install in Chrome on the same device to isolate Brave-specific behavior.
+
+## 4A. Check the launch colors
+
+The manifest requests Skyline’s dark background (`#0b0b0c`) for the icon and name screen. The browser draws that screen before the page can read your settings. The page then uses the saved theme immediately, defaulting to dark if storage is unavailable. The browser theme color follows the dashboard toggle where supported.
+
+On each device, add a **fresh preview icon** in Brave. An earlier shortcut may still have the old colors. Select dark mode, close Skyline and launch it from the new icon. Look for a dark background all the way to the dashboard. Repeat in light mode and expect a single transition to the light page. If a white flash remains, note whether the icon and name are still visible during it.
+
+Run `npm run test:ui -- --grep "launch colors|home screen manifest|reopening Skyline"` from `skyline/` to check the manifest, the initial page without external styles or scripts, and theme changes after startup. These tests cannot render the Android system launch screen.
 
 ## Release check
 

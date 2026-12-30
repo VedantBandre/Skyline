@@ -44,8 +44,11 @@ export default function App() {
   }
 
   useLayoutEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    const root = document.documentElement;
+    root.lang = language;
+    root.classList.toggle("dark", theme === "dark");
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue("--background").trim();
   }, [theme, language]);
 
   return (

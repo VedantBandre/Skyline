@@ -7,6 +7,36 @@ const forecastUrl = "https://api.weatherapi.com/**";
 const tileUrl = "https://weathermaps.weatherapi.com/**";
 const tile = { contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" />' };
 
+async function expectTheme(page: Page, theme: "dark" | "light") {
+  const dark = theme === "dark";
+  await expect(page.locator("html")).toHaveCSS("color-scheme", theme);
+  await expect(page.locator("html")).toHaveCSS("background-color", dark ? "rgb(11, 11, 12)" : "rgb(244, 244, 245)");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", dark ? "#0b0b0c" : "#f4f4f5");
+}
+
+for (const saved of ["default", "dark", "light", "invalid", "blocked"]) {
+  test(`launch colors before the dashboard loads with ${saved} preferences`, async ({ page }) => {
+    // The initial HTML must work before either the stylesheet or the app arrives.
+    const errors: Error[] = [];
+    page.on("pageerror", error => errors.push(error));
+    await page.route(/\.(css|js)$/, route => route.abort());
+    await page.emulateMedia({ colorScheme: saved === "light" ? "dark" : "light" });
+    await page.addInitScript(value => {
+      if (value === "blocked") {
+        Object.defineProperty(window, "localStorage", {
+          get() { throw new DOMException("Storage blocked", "SecurityError"); },
+        });
+      } else if (value !== "default") {
+        localStorage.setItem("skyline.theme", value);
+      }
+    }, saved);
+    await page.goto("/");
+    await expect(page.locator("#root")).toBeEmpty();
+    await expectTheme(page, saved === "light" ? "light" : "dark");
+    expect(errors).toEqual([]);
+  });
+}
+
 async function openWithCities(page: Page, requests: string[]) {
   await preparePage(page);
   await page.route(forecastUrl, route => {
@@ -21,12 +51,14 @@ test("reopening Skyline restores the saved location, language and theme", async 
   const requests: string[] = [];
   await openWithCities(page, requests);
   await expect(page.locator(".current h2")).toHaveText("Saarbrücken");
+  await expectTheme(page, "dark");
   await page.getByRole("combobox", { name: "Ort", exact: true }).tap();
   await page.getByRole("option", { name: "Berlin", exact: true }).tap();
   await expect(page.locator(".current h2")).toHaveText("Berlin");
   for (const value of ["en", "light"]) {
     await page.locator("label").filter({ has: page.locator('input[value="' + value + '"]') }).tap();
   }
+  await expectTheme(page, "light");
   await page.close();
 
   const reopened = await context.newPage();
@@ -34,7 +66,11 @@ test("reopening Skyline restores the saved location, language and theme", async 
   await expect(reopened.locator(".current h2")).toHaveText("Berlin");
   await expect(reopened.locator("html")).toHaveAttribute("lang", "en");
   await expect(reopened.getByRole("radio", { name: "Light" })).toBeChecked();
-  await expect(reopened.locator("html")).not.toHaveClass(/dark/);
+  await expectTheme(reopened, "light");
+  await expect(reopened.locator("body")).toHaveCSS("background-color", "rgb(244, 244, 245)");
+  await reopened.locator("label").filter({ has: reopened.getByRole("radio", { name: "Dark" }) }).tap();
+  await expectTheme(reopened, "dark");
+  await expect(reopened.locator("body")).toHaveCSS("background-color", "rgb(11, 11, 12)");
   expect(requests).toEqual(["Saarbrücken", "Berlin", "Berlin"]);
 });
 
