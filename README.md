@@ -20,6 +20,8 @@ Open Skyline in a regular Brave tab and wait for the forecast to load. Choose **
 
 If an older shortcut still opens a tab or shows a generic icon, create a fresh one. A shortcut created from a preview opens that preview. See the [Android checks](docs/android.md) for device testing.
 
+A fresh launch needs an internet connection. If you lose connectivity while Skyline is open, it keeps the last available forecast for the selected location in memory. When you reconnect, it loads the selected map hour and refreshes forecasts that are at least five minutes old.
+
 ## Local setup
 
 Use Node.js 24 and npm. The app lives in the `skyline` subdirectory.

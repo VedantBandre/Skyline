@@ -8,6 +8,7 @@ import type { Coords } from '../types';
 import { useLanguage } from '../i18n';
 import { useEffect, useState } from 'react';
 import { overlayTimestamp, type MapType } from '../lib/weatherMap';
+import { useOnline } from '../lib/useOnline';
 import MapLegend from './MapLegend';
 import { MaptilerLayer } from '@maptiler/leaflet-maptilersdk';
 
@@ -78,18 +79,22 @@ function MapInteraction({
 
 function WeatherLayer({ layer, timestamp }: { layer: MapType; timestamp: string }) {
     const { text } = useLanguage();
+    const online = useOnline();
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
 
     // Skip intermediate frames when holding down an arrow key.
     useEffect(() => {
+        if (!online || ready) return;
         const timer = window.setTimeout(() => setReady(true), 150);
         return () => window.clearTimeout(timer);
-    }, []);
+    }, [online, ready]);
 
+    // Keep working tiles in place. Remount a failed overlay when the network returns.
+    const showTiles = ready && (online || !failed);
     return (
         <>
-            {ready && (
+            {showTiles && (
                 <TileLayer
                     url={`https://weathermaps.weatherapi.com/${layer}/tiles/${timestamp}/{z}/{x}/{y}.png`}
                     maxNativeZoom={6}
@@ -100,7 +105,7 @@ function WeatherLayer({ layer, timestamp }: { layer: MapType; timestamp: string 
                     }}
                 />
             )}
-            {failed
+            {failed || (!ready && !online)
                 ? <p className="map-key" role="status">{text.layerUnavailable}</p>
                 : <MapLegend mapType={layer} />}
         </>
