@@ -2,7 +2,7 @@
 
 **Goal** — Tap the Sunset icon on a Galaxy S24 Ultra or Galaxy Tab S9 FE and see the dashboard without Brave’s address bar or tab controls. Keep Android’s status and navigation controls available. A normal visit in Brave should still behave like a website.
 
-**Status** — Standalone launch, responsive layouts, connection recovery and dark launch colors passed on the Galaxy S24 Ultra and Galaxy Tab S9 FE. Phase 4B covers first and repeat launches on slow connections.
+**Status** — Standalone launch, responsive layouts, connection recovery, dark launch colors and Phase 4B startup passed on the Galaxy S24 Ultra and Galaxy Tab S9 FE. Phase 4C needs an offline launch check on both devices.
 
 ## 1. Standalone launch
 
@@ -10,7 +10,7 @@ The [manifest](../skyline/public/site.webmanifest) requests `standalone` and use
 
 The [browser tests](../skyline/tests/dashboard.spec.ts) check the manifest and icon files before the dashboard loads, then exercise a regular tab separately. In temporary desktop Brave profiles, the production build passed installation checks at 360 × 780, 384 × 832, 800 × 1280 and 1280 × 800 CSS pixels. These checks cover manifest recognition. The browser controls the [applied display mode and fallback](https://www.w3.org/TR/appmanifest/#display-modes).
 
-Weather and map requests still need connectivity. This phase leaves offline caching and install prompts for later. [Chrome’s menu installation criteria](https://developer.chrome.com/blog/update-install-criteria) support testing the menu flow without adding a service worker.
+New weather and map requests need connectivity. See Phase 4C for reopening the saved dashboard offline.
 
 ## 2. Check both device layouts
 
@@ -53,6 +53,18 @@ The initial HTML reserves space for the controls, forecast and map while the das
 3. Close and reopen Skyline. If inspecting network requests, keep the browser cache enabled. Unchanged scripts, styles and fonts under `/assets/` can be reused for a year because their filenames change with their content. The page and manifest can still update, and a fresh launch still requests weather.
 
 Run `npm run test:ui -- --grep "launch layout|visible map waits|rate-limited"` from `skyline/` for the layout, delayed forecast, failed map and retry checks. The local preview server does not apply the hosting cache headers.
+
+## 4C. Reopen Skyline offline
+
+The production build includes a service worker for the dashboard. Online launches still request the page and weather. If the network fails when opening `/`, the worker uses the matching HTML, scripts, styles, fonts and icons from the last successful installation. It leaves weather requests, map code and tiles out of the offline cache.
+
+Skyline stores one validated forecast in local storage. It must match the selected city or pin exactly. The dashboard hides saved readings once the observation reaches 24 hours old, even if Skyline stays open. The timestamp uses the forecast location’s time zone. Storage limits, clearing site data or a blocked worker can prevent offline access.
+
+1. In Brave, open the preview online and let it finish loading. Pick a city, wait for the forecast and install the preview on the home screen. Launch it once online. Close the preview tab and swipe Skyline away from recent apps.
+2. Enable airplane mode with Wi-Fi off. Launch from the preview icon. Check the city, language, theme, dated offline notice and hourly strip. The map should show a short message. Try a different city and confirm the old readings disappear.
+3. Switch back to the saved city and choose a later hour. Reconnect. Check that the notice clears after a successful refresh and that the map loads for the selected hour. If a refresh fails, check the dated readings and retry button.
+
+Run `npm run test:ui -- tests/offline.spec.ts tests/android.spec.ts` from `skyline/` to test the built worker, a cold launch across midnight, expiry and reconnection. The development server skips service worker registration.
 
 ## Release check
 

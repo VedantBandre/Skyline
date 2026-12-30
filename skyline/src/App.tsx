@@ -14,8 +14,6 @@ import { LanguageContext, useLanguage, type Language } from "./i18n";
 import { upcomingHours, type ForecastTimeline } from "./lib/forecast";
 import type { MapType } from "./lib/weatherMap";
 import { pinFromLocation, validLocation } from "./lib/locations";
-import { useClock } from "./lib/useClock";
-import { useOnline } from "./lib/useOnline";
 import { usePreference } from "./lib/usePreference";
 import { useWeather } from "./lib/useWeather";
 
@@ -26,8 +24,7 @@ export default function App() {
   const [mapType, setMapType] = useState<MapType>("tmp2m");
   const [selectedTime, setSelectedTime] = useState<number>();
   const forecast = useWeather(location);
-  const { data } = forecast;
-  const now = useClock(data);
+  const { query, now, data, stale } = forecast;
   const pin = pinFromLocation(location);
   const hours = data ? upcomingHours(data, now) : [];
   const timeline: ForecastTimeline = {
@@ -69,7 +66,7 @@ export default function App() {
 
         <main className="dashboard-grid">
           <MapPanel
-            deferLoad={forecast.isPending}
+            deferLoad={query.isPending}
             coords={pin ?? data?.location}
             mapType={mapType}
             now={now}
@@ -77,8 +74,8 @@ export default function App() {
             timeline={timeline}
             onMapClick={(lat, lon) => selectLocation(lat.toFixed(4) + "," + lon.toFixed(4))}
           />
-          <ForecastNotice forecast={forecast} />
-          {forecast.isLoading && <ForecastSkeleton />}
+          {stale && <ForecastNotice forecast={forecast} />}
+          {!data && query.isFetching && <ForecastSkeleton />}
           {data && (
             <>
               <CurrentWeather data={data} now={now} />
@@ -86,6 +83,7 @@ export default function App() {
               <DailyForecast data={data} now={now} />
               <AdditionalInfo
                 current={data.current}
+                stale={stale}
                 hour={selectedHour?.time_epoch > now / 1000 ? selectedHour : undefined}
                 zone={data.location.tz_id}
                 now={now}
@@ -117,18 +115,26 @@ function RepositoryLink() {
 }
 
 function ForecastNotice({ forecast }: { forecast: ReturnType<typeof useWeather> }) {
-  const { text } = useLanguage();
-  const online = useOnline();
-  const { error, isError, data, refetch, isFetching } = forecast;
-  if (online && !isError) return null;
+  const { text, locale } = useLanguage();
+  const { query, online, data } = forecast;
+  const { error, isError, refetch, isFetching } = query;
+  if (online && !isError && !data) return null;
   const limited = error instanceof ForecastError && error.status === 429;
+  const message = !online ? text.offline : !isError ? text.loading : limited ? text.rateLimit : text.unavailable;
+  const observed = data && new Date(data.current.last_updated_epoch * 1000);
   return (
     <div role="status" className="forecast-notice">
       <p>
-        {!online ? text.offline : limited ? text.rateLimit : text.unavailable}
-        {data && " " + text.stale}
+        {message}
+        {data && observed && (
+          <> {text.stale} {text.updated} <time dateTime={observed.toISOString()}>
+            {observed.toLocaleString(locale, {
+              timeZone: data.location.tz_id, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+            })}
+          </time></>
+        )}
       </p>
-      {online && (
+      {online && isError && (
         <button className="dashboard-control px-4" disabled={isFetching} onClick={() => refetch()}>
           {text.retry}
         </button>

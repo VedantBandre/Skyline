@@ -261,3 +261,31 @@ test("choosing a new city offline never shows another city's forecast", async ({
   await expect(notice).toBeHidden();
   expect(requests).toEqual(["Saarbrücken", "Berlin"]);
 });
+
+test("a forecast that expires while offline stays hidden during reconnect", async ({ page, context }) => {
+  await preparePage(page);
+  const nextDay = observation + 24 * 3600_000;
+  let requests = 0;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route(forecastUrl, async route => {
+    if (++requests === 1) return route.fulfill({ json: fixture });
+    await pending;
+    await route.fulfill({ json: {
+      ...fixture, current: { ...fixture.current, temp_c: 1, last_updated_epoch: nextDay / 1000 },
+    } });
+  });
+  await page.goto("/");
+  await expect(page.locator(".temperature")).toContainText("-12");
+  await context.setOffline(true);
+  await expect(page.locator(".forecast-notice")).toContainText("23:15");
+  await page.clock.setFixedTime(nextDay);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.locator(".current")).toBeHidden();
+  await context.setOffline(false);
+  await expect.poll(() => requests).toBe(2);
+  await expect(page.locator(".temperature")).toBeHidden();
+  release();
+  await expect(page.locator(".temperature")).toHaveText("1 °C");
+  await expect(page.locator(".forecast-notice")).toBeHidden();
+});
