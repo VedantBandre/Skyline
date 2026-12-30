@@ -45,6 +45,13 @@ const HourSchema = z.object({
   chance_of_rain: z.number(),
   chance_of_snow: z.number(),
   gust_kph: z.number(),
+  // An unavailable pin reading should only leave a gap in its own chart.
+  humidity: z.number().nullish(),
+  cloud: z.number().nullish(),
+  feelslike_c: z.number().nullish(),
+  dewpoint_c: z.number().nullish(),
+  vis_km: z.number().nullish(),
+  uv: z.number().nullish(),
 });
 
 const AstroSchema = z.object({

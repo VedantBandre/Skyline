@@ -22,7 +22,7 @@ const fixture = {
       hour: Array.from({ length: 24 }, (_, i) => ({
         time_epoch: midnight / 1000 + (24 * day + i) * 3600,
         is_day: Number(i >= 8 && i < 17), condition, temp_c: -13, precip_mm: 0.4,
-        chance_of_rain: 70, chance_of_snow: 0, gust_kph: 116,
+        chance_of_rain: 70, chance_of_snow: 0, gust_kph: 116, humidity: i + 10,
       })),
     })),
   },
@@ -58,6 +58,7 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
       }
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(hours.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".daily h2")).toHaveText(lang === "en" ? "Daily Forecast" : "Tagesvorhersage");
       await expect(page.locator(".details h2")).toHaveText(lang === "en" ? "More Details" : "Weitere Details");
       if (lang === "en") {
         await expect(page.locator(".hourly h2")).toHaveText("Next 24 Hours");
@@ -97,4 +98,101 @@ test("a rate-limited request can be retried without losing controls", async ({ p
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.locator(".daily-forecast-row")).toHaveCount(3);
   expect(requests).toBe(2);
+});
+
+test("map overlays and pin humidity follow the selected hour across local midnight", async ({ page }) => {
+  const tileOrigin = "https://weathermaps.weatherapi.com";
+  const tile = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" />';
+  const tilePaths: string[] = [];
+  let forecastRequests = 0;
+  await page.route("https://api.weatherapi.com/**", route => {
+    forecastRequests++;
+    return route.fulfill({ json: fixture });
+  });
+  await page.route(tileOrigin + "/**", route => {
+    tilePaths.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ contentType: "image/svg+xml", body: tile });
+  });
+
+  const expectFrameAtNativeZoom = async (timestamp: string) => {
+    const path = "/tmp2m/tiles/" + timestamp + "/6/";
+    await expect.poll(() => tilePaths.some(tile => tile.startsWith(path))).toBe(true);
+    const tiles = page.locator('img[src^="' + tileOrigin + path + '"]');
+    await expect(tiles.first()).toHaveClass(/leaflet-tile-loaded/);
+    await expect.poll(() => tiles.evaluateAll(images =>
+      images.length > 0 && images.every(image => (image as HTMLImageElement).naturalWidth === 1),
+    )).toBe(true);
+    return page.locator(".leaflet-tile-container").filter({ has: tiles });
+  };
+
+  await page.goto("/");
+  const hours = page.locator(".hourly-forecast-item");
+  await expect(hours).toHaveCount(24);
+  await page.locator(".map-panel").scrollIntoViewIfNeeded();
+  await expectFrameAtNativeZoom("2026012022");
+
+  await hours.nth(1).click();
+  await expect(hours.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".hour-details")).toContainText("Morgen 00:00");
+  const midnightLayer = await expectFrameAtNativeZoom("2026012023");
+
+  await page.getByRole("button", { name: "Vergrößern", exact: true }).click();
+  await expect.poll(() => midnightLayer.evaluate(layer =>
+    new DOMMatrixReadOnly(getComputedStyle(layer).transform).m11,
+  )).toBe(2);
+
+  await hours.nth(2).click();
+  await expect(hours.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expectFrameAtNativeZoom("2026012100");
+  expect(tilePaths.every(path => path.split("/")[4] === "6")).toBe(true);
+
+  const regionalTileCount = tilePaths.length;
+  await page.getByRole("combobox", { name: "Kartentyp" }).click();
+  await page.getByRole("option", { name: "Luftfeuchte", exact: true }).click();
+  const pin = page.locator(".map-pin-forecast");
+  const mapTime = page.locator(".map-time");
+  await expect(pin).toContainText(/11\s*%/);
+  await expect(mapTime).toContainText("01:00");
+  await expect(page.locator(".map-legend")).toHaveCount(0);
+  await expect(page.locator('img[src^="' + tileOrigin + '/"]')).toHaveCount(0);
+
+  await page.locator("label").filter({ has: page.locator('input[value="en"]') }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(hours.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(mapTime).toContainText("01:00");
+  await expect(pin).toContainText(/11\s*%/);
+
+  await mapTime.getByRole("button", { name: "Now", exact: true }).click();
+  await expect(hours.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(pin).toContainText(/33\s*%/);
+  expect(tilePaths).toHaveLength(regionalTileCount);
+  expect(forecastRequests).toBe(1);
+});
+
+test("missing tiles and pin readings leave other map modes usable at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("https://api.weatherapi.com/**", route => route.fulfill({ json: fixture }));
+  await page.goto("/");
+  const map = page.locator(".map-panel");
+  await map.scrollIntoViewIfNeeded();
+  await expect(map.getByRole("status")).toHaveText("Kartenebene nicht verfügbar");
+
+  const modes = page.getByRole("combobox", { name: "Kartentyp" });
+  await modes.click();
+  await page.getByRole("option", { name: "Bewölkung" }).click();
+  const pin = map.locator(".map-pin-forecast");
+  await expect(pin).toContainText("Keine Angabe");
+  await expect(pin.locator("svg")).toHaveCount(0);
+
+  await modes.click();
+  await page.getByRole("option", { name: "Schneechance" }).click();
+  await expect(pin.locator("strong")).toHaveText("0 %");
+  await map.getByRole("button", { name: "Nächste Stunde" }).click();
+  await expect(map.locator("time")).toHaveText("Morgen 00:00");
+  await expect(page.locator(".hourly-forecast-item").nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(map.getByRole("status")).toHaveCount(0);
+  await expect(page.locator(".daily h2")).toHaveText("Tagesvorhersage");
+  const zoom = await map.locator(".leaflet-control-zoom").boundingBox();
+  const clock = await map.locator(".map-time").boundingBox();
+  expect(zoom!.x + zoom!.width).toBeLessThan(clock!.x);
 });

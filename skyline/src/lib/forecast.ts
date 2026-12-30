@@ -1,6 +1,12 @@
 import type { WeatherForecast } from "../schemas/weatherSchema";
 
-type ForecastHour = WeatherForecast["forecast"]["forecastday"][number]["hour"][number];
+export type ForecastHour = WeatherForecast["forecast"]["forecastday"][number]["hour"][number];
+export type ForecastTimeline = {
+    hours: ForecastHour[];
+    index: number;
+    onSelect: (index: number) => void;
+};
+
 type SunEvent = { event: "sunrise" | "sunset"; time: string };
 
 const secondsPerHour = 60 * 60;

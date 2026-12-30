@@ -2,8 +2,6 @@ import { createContext, useContext } from "react";
 
 export type Language = "de" | "en";
 export const LanguageContext = createContext<Language>("de");
-export const mapTypes = ["tmp2m", "precip", "pressure", "wind"] as const;
-export type MapType = (typeof mapTypes)[number];
 
 const de = {
   appearance: "Darstellung",
@@ -16,6 +14,13 @@ const de = {
   location: "Ort",
   customLocation: "Kartenpunkt",
   mapType: "Kartentyp",
+  mapLayers: "Kartenebenen",
+  atPin: "Am Kartenpunkt",
+  rainChance: "Regenchance",
+  snowChance: "Schneechance",
+  noReading: "Keine Angabe",
+  mapTime: "Kartenzeit",
+  layerUnavailable: "Kartenebene nicht verfügbar",
   mapTypes: { tmp2m: "Temperatur", precip: "Niederschlag", pressure: "Luftdruck", wind: "Wind" },
   currentWeather: "Aktuelles Wetter",
   updated: "Stand",
@@ -32,7 +37,8 @@ const de = {
   rain: "Regen",
   snow: "Schnee",
   gusts: "Böen",
-  dailyForecast: "Drei Tage",
+  dailyForecast: "Tagesvorhersage",
+  yesterday: "Gestern",
   today: "Heute",
   tomorrow: "Morgen",
   low: "Tiefstwert",
@@ -65,6 +71,13 @@ const en: typeof de = {
   location: "Location",
   customLocation: "Map Pin",
   mapType: "Map Type",
+  mapLayers: "Map Layers",
+  atPin: "At Pin",
+  rainChance: "Rain Chance",
+  snowChance: "Snow Chance",
+  noReading: "No Data",
+  mapTime: "Map Time",
+  layerUnavailable: "Layer Unavailable",
   mapTypes: { tmp2m: "Temperature", precip: "Precipitation", pressure: "Air Pressure", wind: "Wind" },
   currentWeather: "Current Weather",
   updated: "Updated",
@@ -81,7 +94,8 @@ const en: typeof de = {
   rain: "Rain",
   snow: "Snow",
   gusts: "Gusts",
-  dailyForecast: "Three Days",
+  dailyForecast: "Daily Forecast",
+  yesterday: "Yesterday",
   today: "Today",
   tomorrow: "Tomorrow",
   low: "Low",

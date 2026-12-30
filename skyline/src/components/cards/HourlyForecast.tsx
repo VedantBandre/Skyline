@@ -1,45 +1,47 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { useLanguage } from "../../i18n";
 import { getCondition } from "../../lib/conditions";
-import { formatTime, localDate, upcomingHours } from "../../lib/forecast";
-import type { WeatherForecast } from "../../schemas/weatherSchema";
+import { formatTime, localDate, type ForecastTimeline } from "../../lib/forecast";
 import Precipitation from "../Precipitation";
 import WeatherIcon from "../WeatherIcon";
 import Card from "./Card";
 
-type Props = { data: WeatherForecast; now: number };
+type Props = { timeline: ForecastTimeline; zone: string; now: number };
 
-export default function HourlyForecast({ data, now }: Props) {
+export default function HourlyForecast({ timeline, zone, now }: Props) {
   const { text, language, locale } = useLanguage();
-  const [selectedTime, setSelectedTime] = useState<number>();
+  const { index, onSelect } = timeline;
   const strip = useRef<HTMLDivElement>(null);
-  const zone = data.location.tz_id;
   const today = localDate(now / 1000, zone);
-  const hours = upcomingHours(data, now).map(hour => ({
+  const hours = timeline.hours.map(hour => ({
     ...hour,
     label: getCondition(hour.condition.code, hour.is_day === 1, language),
     time: formatTime(hour.time_epoch, zone, locale),
     tomorrow: localDate(hour.time_epoch, zone) !== today,
   }));
-  const index = Math.max(0, hours.findIndex(h => h.time_epoch === selectedTime));
   const selected = hours[index];
-  if (!selected) {
-    return <Card className="hourly" title={text.hourlyForecast}><p>{text.noHours}</p></Card>;
-  }
-
-  function selectHour(next: number, focus = false) {
+  // Map controls can change the hour while the strip is offscreen.
+  useLayoutEffect(() => {
     const row = strip.current;
-    const target = row?.children[next] as HTMLButtonElement | undefined;
+    const target = row?.children[index];
     if (!row || !target) return;
-    setSelectedTime(hours[next].time_epoch);
-    if (focus) target.focus({ preventScroll: true });
-
     const item = target.getBoundingClientRect();
     const viewport = row.getBoundingClientRect();
     if (item.left < viewport.left || item.right > viewport.right) {
       row.scrollBy({ left: item.left - viewport.left - (viewport.width - item.width) / 2 });
     }
+  }, [index, selected?.time_epoch]);
+
+  if (!selected) {
+    return <Card className="hourly" title={text.hourlyForecast}><p>{text.noHours}</p></Card>;
+  }
+
+  function selectHour(next: number, focus = false) {
+    const target = strip.current?.children[next] as HTMLButtonElement | undefined;
+    if (!target) return;
+    onSelect(next);
+    if (focus) target.focus({ preventScroll: true });
   }
 
   function navigate(event: KeyboardEvent<HTMLButtonElement>, i: number) {

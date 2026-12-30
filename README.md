@@ -9,7 +9,8 @@ Skyline shows current conditions, the next 24 hours and a three-day forecast for
 - Pick a city or click the map. The current conditions card shows the location returned by WeatherAPI and when the observation was updated.
 - Swipe through the hourly forecast or select an hour to see the full condition, rain and snow chances, precipitation amount and wind gusts. With the strip focused, use the left and right arrow keys, Home and End.
 - The compact percentage shows the higher of the rain and snow probabilities. A snowflake indicates that snow is more likely. Each daily temperature bar uses the same three-day scale.
-- Choose temperature, precipitation, wind or pressure for the current map overlay. Selecting a forecast hour changes the details below the strip. The map stays on the current hour.
+- Choose **Map Layers** for regional temperature, precipitation, wind or air pressure. Step through the forecast using the map arrows or the hourly strip. **Now** returns both to the current hour.
+- Choose **At Pin** to see a local hourly reading and its trend. Pick a city or click the map to compare feels-like temperature, rain or snow chance, humidity, cloud cover, gusts, UV index, visibility or dew point. Gaps indicate missing readings.
 - Switch between English and German or light and dark mode. The browser remembers the last location, language and theme when local storage is available.
 
 ## Local setup
@@ -54,7 +55,9 @@ The React and TypeScript dashboard uses a single [three-day forecast](https://ww
 
 Condition codes drive local German and English descriptions and SVG icons. Switching languages leaves the weather request unchanged. The hourly forecast uses timestamps for ordering across midnight and daylight-saving transitions.
 
-The map loads separately when it enters view. Leaflet combines the MapTiler basemap with [WeatherAPI forecast tiles](https://www.weatherapi.com/docs/weather-maps/). On small screens the current conditions and hourly strip come first.
+The map loads separately when it enters view. Leaflet combines the MapTiler basemap with [WeatherAPI forecast tiles](https://www.weatherapi.com/docs/weather-maps/). Above zoom level 6 it scales the available weather tiles. The map clock shows the tile's local time. Tiles are issued on whole UTC hours, so a forecast hour in Mumbai can show a map time of 15:30 for a 15:00 selection.
+
+Pin readings use the selected location's existing hourly forecast. Changing metrics or stepping through pin hours makes no extra forecast requests. On small screens the current conditions and hourly strip come first.
 
 ## License
 
