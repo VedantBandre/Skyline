@@ -263,6 +263,32 @@ test("all four layers are keyboard accessible in landscape and a map click still
   expect(requests[1]).toMatch(/^-?\d+\.\d+,-?\d+\.\d+$/);
 });
 
+test("home screen icons are available before the dashboard loads", async ({ page }) => {
+  await page.route("**/*.js", route => route.abort());
+  await page.goto("/");
+  const shortcut = page.locator('link[rel="apple-touch-icon"]');
+  const manifest = page.locator('link[rel="manifest"]');
+  await expect(manifest).toHaveAttribute("href", "/site.webmanifest");
+  const response = await page.request.get("/site.webmanifest");
+  expect(response.ok()).toBe(true);
+  const { name, icons } = await response.json();
+  expect(name).toBe("Skyline");
+  for (const size of [192, 512]) {
+    const sizes = size + "x" + size;
+    const icon = icons.find((item: { sizes: string; purpose?: string }) =>
+      item.sizes === sizes && (item.purpose ?? "any") === "any");
+    expect(icon.type).toBe("image/png");
+    if (size === 192) await expect(shortcut).toHaveAttribute("href", icon.src);
+    const dimensions = await page.evaluate(async src => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, icon.src);
+    expect(dimensions).toEqual([size, size]);
+  }
+});
+
 test("the favicon follows current weather and the selected city's local time", async ({ page }) => {
   const cities = new Map([
     ["Saarbrücken", { location: fixture.location, code: 1000, isDay: 0, hoursAhead: 0 }],
@@ -310,6 +336,7 @@ test("the favicon follows current weather and the selected city's local time", a
   await page.locator("label").filter({ has: page.locator('input[value="en"]') }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expectFavicon("rain");
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/favicons/sunset-192.png");
 
   const width = await favicon.evaluate(async link => {
     const image = new Image();
