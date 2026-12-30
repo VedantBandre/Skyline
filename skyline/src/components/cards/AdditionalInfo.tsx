@@ -18,11 +18,12 @@ const rows = [
 type Props = {
   current: WeatherForecast["current"];
   hour?: ForecastHour;
+  stale: boolean;
   zone: string;
   now: number;
 };
 
-export default function AdditionalInfo({ current, hour, zone, now }: Props) {
+export default function AdditionalInfo({ current, hour, stale, zone, now }: Props) {
   const { locale, language, text } = useLanguage();
   const reading = hour ?? current;
   const number = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 1 });
@@ -32,7 +33,7 @@ export default function AdditionalInfo({ current, hour, zone, now }: Props) {
     <time dateTime={new Date(hour.time_epoch * 1000).toISOString()}>
       {tomorrow && text.tomorrow + " "}{formatTime(hour.time_epoch, zone, locale)}
     </time>
-  ) : <span className="text-muted-foreground text-sm">{text.now}</span>;
+  ) : <span className="text-muted-foreground text-sm">{stale ? text.saved : text.now}</span>;
 
   return (
     <Card title={text.additionalInfo} className="details" actions={time}>

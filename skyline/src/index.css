@@ -331,6 +331,10 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
   .details { grid-column: 1 / -1; }
 }
 
+/* Keep the forecast in view when the map cannot start offline. */
+.map-panel[data-offline="true"] { height: auto; min-height: 0; padding-block: 16px; }
+.forecast-notice time { white-space: nowrap; }
+
 /* Shared card typography and spacing */
 .weather-card {
   container-type: inline-size;

@@ -55,7 +55,7 @@ export default function MapPanel({ deferLoad, mapType, timeline, zone, now, ...p
     ? <Skeleton className="size-full" />
     : <p className="m-auto px-4 text-center" role="status">{text.mapOffline}</p>;
   return (
-    <div className="map-panel" ref={panel}>
+    <div className="map-panel" data-offline={!online && !visible} ref={panel}>
       <MapBoundary fallback={text.mapUnavailable}>
         <Suspense fallback={placeholder}>
           {visible ? (
