@@ -22,13 +22,14 @@ class MapBoundary extends Component<{ children: ReactNode; fallback: string }> {
 }
 
 type Props = Pick<ComponentProps<typeof Map>, "coords" | "onMapClick"> & {
+  deferLoad: boolean;
   mapType: MapType;
   timeline: ForecastTimeline;
   now: number;
   zone?: string;
 };
 
-export default function MapPanel({ mapType, timeline, zone, now, ...props }: Props) {
+export default function MapPanel({ deferLoad, mapType, timeline, zone, now, ...props }: Props) {
   const { text } = useLanguage();
   const hour = timeline.hours[timeline.index];
   const epoch = overlayEpoch(now, hour);
@@ -37,8 +38,9 @@ export default function MapPanel({ mapType, timeline, zone, now, ...props }: Pro
   const online = useOnline();
 
   useEffect(() => {
-    // A failed lazy import would otherwise leave the map unavailable until reload.
-    if (visible || !online) return;
+    // Let the first forecast render before downloading the map. Once mounted,
+    // keep the map in place through city changes and connection loss.
+    if (visible || deferLoad || !online) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setVisible(true);
@@ -47,7 +49,7 @@ export default function MapPanel({ mapType, timeline, zone, now, ...props }: Pro
     });
     observer.observe(panel.current!);
     return () => observer.disconnect();
-  }, [online, visible]);
+  }, [deferLoad, online, visible]);
 
   const placeholder = online
     ? <Skeleton className="size-full" />

@@ -241,12 +241,18 @@ test("daily bars share a scale and keep single temperatures inside both ends at 
 
 test("a rate-limited request can be retried without losing controls", async ({ page }) => {
   let requests = 0;
+  await page.route("https://weathermaps.weatherapi.com/**", route => route.fulfill({
+    contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" />',
+  }));
   await page.route("https://api.weatherapi.com/**", route =>
     ++requests === 1 ? route.fulfill({ status: 429 }) : route.fulfill({ json: fixture }));
   await page.goto("/");
-  await expect(page.getByRole("status")).toContainText("Zu viele Anfragen");
+  await expect(page.locator(".forecast-notice")).toContainText("Zu viele Anfragen");
+  await expect(page.locator(".skyline-map")).toBeVisible();
+  const map = await page.locator(".skyline-map").elementHandle();
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.locator(".daily-forecast-row")).toHaveCount(3);
+  expect(await map.evaluate(element => element.isConnected)).toBe(true);
   expect(requests).toBe(2);
 });
 

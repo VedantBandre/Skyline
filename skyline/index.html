@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="theme-color" content="#0b0b0c" />
+    <link rel="preconnect" href="https://api.weatherapi.com" crossorigin />
     <!-- Match the launch screen before the stylesheet and dashboard load. -->
     <style>
       html { color-scheme: light; --background: #f4f4f5; background-color: var(--background); }
@@ -23,7 +24,32 @@
     <title>Skyline</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Reserve the dashboard layout until React replaces it with the live controls. -->
+      <div class="dashboard launch-placeholder" aria-hidden="true" inert>
+        <div class="dashboard-header">
+          <h1>Skyline</h1>
+          <div class="dropdowns">
+            <span class="dashboard-control"></span>
+            <span class="dashboard-control"></span>
+          </div>
+          <div class="preferences">
+            <span class="repository-link"></span>
+            <span class="sliding-toggle"></span>
+            <span class="sliding-toggle"></span>
+          </div>
+        </div>
+        <div class="dashboard-grid">
+          <div class="map-panel"><div class="bg-foreground/10"></div></div>
+          <div class="weather-card current loading"></div>
+          <div class="weather-card hourly loading">
+            <div class="flex gap-2"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="weather-card daily loading"></div>
+          <div class="weather-card details loading"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 
 // Validate the fields the dashboard uses. Extra provider fields are ignored.
 const ConditionSchema = z.object({
@@ -7,29 +7,29 @@ const ConditionSchema = z.object({
 
 const LocationSchema = z.object({
   name: z.string(),
-  lat: z.number().min(-90).max(90),
-  lon: z.number().min(-180).max(180),
-  tz_id: z.string().refine(zone => {
+  lat: z.number().check(z.gte(-90), z.lte(90)),
+  lon: z.number().check(z.gte(-180), z.lte(180)),
+  tz_id: z.string().check(z.refine(zone => {
     try {
       new Intl.DateTimeFormat("en", { timeZone: zone });
       return true;
     } catch {
       return false;
     }
-  }),
+  })),
 });
 
 const detailFields = {
   // A missing detail should not invalidate the entire forecast.
-  gust_kph: z.number().nullish(),
-  wind_kph: z.number().nullish(),
-  wind_degree: z.number().nullish(),
-  wind_dir: z.string().nullish(),
-  pressure_mb: z.number().nullish(),
-  cloud: z.number().nullish(),
-  dewpoint_c: z.number().nullish(),
-  vis_km: z.number().nullish(),
-  uv: z.number().nullish(),
+  gust_kph: z.nullish(z.number()),
+  wind_kph: z.nullish(z.number()),
+  wind_degree: z.nullish(z.number()),
+  wind_dir: z.nullish(z.string()),
+  pressure_mb: z.nullish(z.number()),
+  cloud: z.nullish(z.number()),
+  dewpoint_c: z.nullish(z.number()),
+  vis_km: z.nullish(z.number()),
+  uv: z.nullish(z.number()),
 };
 
 const CurrentSchema = z.object({
@@ -37,7 +37,7 @@ const CurrentSchema = z.object({
   temp_c: z.number(),
   is_day: z.number(),
   condition: ConditionSchema,
-  precip_mm: z.number().nullish(),
+  precip_mm: z.nullish(z.number()),
   humidity: z.number(),
   feelslike_c: z.number(),
   ...detailFields,
@@ -77,7 +77,7 @@ const ForecastDaySchema = z.object({
 export const weatherSchema = z.object({
   location: LocationSchema,
   current: CurrentSchema,
-  forecast: z.object({ forecastday: z.array(ForecastDaySchema).min(1) }),
+  forecast: z.object({ forecastday: z.array(ForecastDaySchema).check(z.minLength(1)) }),
 });
 
 export type WeatherForecast = z.infer<typeof weatherSchema>;

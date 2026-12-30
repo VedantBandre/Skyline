@@ -7,7 +7,7 @@ export function ForecastSkeleton() {
   return (
     <>
       <span className="sr-only" role="status">{text.loading}</span>
-      <Card title={text.currentWeather} className="current">
+      <Card title={text.currentWeather} className="current loading">
         <Skeleton className="my-auto h-20 w-1/2" />
         <Skeleton className="h-14 w-full" />
       </Card>
@@ -17,11 +17,11 @@ export function ForecastSkeleton() {
         </div>
         <Skeleton className="mt-4 h-10 w-3/4" />
       </Card>
-      <Card title={text.dailyForecast} className="daily">
+      <Card title={text.dailyForecast} className="daily loading">
         {[1, 2, 3].map(i => <Skeleton className="mt-4 h-6 w-full" key={i} />)}
       </Card>
-      <Card title={text.additionalInfo} className="details">
-        <Skeleton className="mt-4 h-12 w-full" />
+      <Card title={text.additionalInfo} className="details loading">
+        <Skeleton className="mt-4 h-12 w-full flex-1" />
       </Card>
     </>
   );

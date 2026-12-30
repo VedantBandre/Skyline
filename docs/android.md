@@ -2,7 +2,7 @@
 
 **Goal** — Tap the Sunset icon on a Galaxy S24 Ultra or Galaxy Tab S9 FE and see the dashboard without Brave’s address bar or tab controls. Keep Android’s status and navigation controls available. A normal visit in Brave should still behave like a website.
 
-**Status** — The previews for standalone launch, responsive layouts and connection recovery passed on the Galaxy S24 Ultra and Galaxy Tab S9 FE. Phase 4A covers the transition from the Android launch screen to the dashboard.
+**Status** — Standalone launch, responsive layouts, connection recovery and dark launch colors passed on the Galaxy S24 Ultra and Galaxy Tab S9 FE. Phase 4B covers first and repeat launches on slow connections.
 
 ## 1. Standalone launch
 
@@ -43,6 +43,16 @@ The manifest requests Skyline’s dark background (`#0b0b0c`) for the icon and n
 On each device, add a **fresh preview icon** in Brave. An earlier shortcut may still have the old colors. Select dark mode, close Skyline and launch it from the new icon. Look for a dark background all the way to the dashboard. Repeat in light mode and expect a single transition to the light page. If a white flash remains, note whether the icon and name are still visible during it.
 
 Run `npm run test:ui -- --grep "launch colors|home screen manifest|reopening Skyline"` from `skyline/` to check the manifest, the initial page without external styles or scripts, and theme changes after startup. These tests cannot render the Android system launch screen.
+
+## 4B. Check startup on a slow connection
+
+The initial HTML reserves space for the controls, forecast and map while the dashboard downloads. The browser can connect to the weather provider early. A visible map starts loading only after the first forecast succeeds or fails. Once loaded, the map stays mounted during retries and location changes.
+
+1. Open a fresh preview on a slow connection. Check that the first layout matches the saved theme. Expect weather cards above the map on a phone in portrait and a map area above the cards on a tablet.
+2. Switch languages while the readings load. Check that the controls remain usable and the forecast appears independently of the map.
+3. Close and reopen Skyline. If inspecting network requests, keep the browser cache enabled. Unchanged scripts, styles and fonts under `/assets/` can be reused for a year because their filenames change with their content. The page and manifest can still update, and a fresh launch still requests weather.
+
+Run `npm run test:ui -- --grep "launch layout|visible map waits|rate-limited"` from `skyline/` for the layout, delayed forecast, failed map and retry checks. The local preview server does not apply the hosting cache headers.
 
 ## Release check
 
