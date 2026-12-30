@@ -229,3 +229,61 @@ test("map modes fit on desktop and scroll to the last option with End in landsca
   await expect(popup).toBeHidden();
   await expect(modes.locator('[data-slot="select-value"]')).toHaveText("Taupunkt");
 });
+
+test("the favicon follows current weather and the selected city's local time", async ({ page }) => {
+  const cities = new Map([
+    ["Saarbrücken", { location: fixture.location, code: 1000, isDay: 0, hoursAhead: 0 }],
+    ["Tokyo", { location: { name: "Tokyo", tz_id: "Asia/Tokyo", lat: 35.68, lon: 139.69 }, code: 1000, isDay: 1, hoursAhead: 8 }],
+    ["Seoul", { location: { name: "Seoul", tz_id: "Asia/Seoul", lat: 37.57, lon: 126.98 }, code: 1183, isDay: 1, hoursAhead: 8 }],
+  ]);
+  const requests: string[] = [];
+  await page.route("https://api.weatherapi.com/**", route => {
+    const query = new URL(route.request().url()).searchParams.get("q") ?? "";
+    requests.push(query);
+    const city = cities.get(query);
+    if (!city) return route.fulfill({ status: 400 });
+    return route.fulfill({ json: {
+      location: city.location,
+      current: { ...fixture.current, condition: { code: city.code }, is_day: city.isDay },
+      forecast: {
+        forecastday: fixture.forecast.forecastday.map(day => ({
+          ...day,
+          astro: { sunrise: "07:00 AM", sunset: "05:00 PM" },
+          hour: day.hour.map(hour => ({ ...hour, time_epoch: hour.time_epoch - city.hoursAhead * 3600 })),
+        })),
+      },
+    } });
+  });
+
+  const favicon = page.locator('link[rel="icon"]');
+  const expectFavicon = async (name: string) => {
+    await expect(favicon).toHaveCount(1);
+    await expect.poll(() => favicon.evaluate(link =>
+      new URL((link as HTMLLinkElement).href).pathname,
+    )).toBe("/favicons/" + name + ".png");
+  };
+  await page.goto("/");
+  await expectFavicon("night");
+  for (const [city, icon] of [["Tokyo", "sunrise"], ["Seoul", "rain"]]) {
+    await page.getByRole("combobox", { name: "Ort", exact: true }).click();
+    await page.getByRole("option", { name: city, exact: true }).click();
+    await expectFavicon(icon);
+  }
+
+  const nextHour = page.locator(".hourly-forecast-item").nth(1);
+  await nextHour.click();
+  await expect(nextHour).toHaveAttribute("aria-pressed", "true");
+  await expectFavicon("rain");
+  await page.locator("label").filter({ has: page.locator('input[value="en"]') }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expectFavicon("rain");
+
+  const width = await favicon.evaluate(async link => {
+    const image = new Image();
+    image.src = (link as HTMLLinkElement).href;
+    await image.decode();
+    return image.naturalWidth;
+  });
+  expect(width).toBeGreaterThan(0);
+  expect(requests).toEqual(["Saarbrücken", "Tokyo", "Seoul"]);
+});

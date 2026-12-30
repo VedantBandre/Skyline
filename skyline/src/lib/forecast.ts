@@ -111,6 +111,20 @@ function sunEpoch(date: string, time: string, timeZone: string): number | null {
     return candidates.length ? Math.min(...candidates) : null;
 }
 
+export function localSunTimes(forecast: WeatherForecast, nowMs: number) {
+    const { tz_id: timeZone } = forecast.location;
+    const { date, time } = cityParts(nowMs, timeZone);
+    const astro = forecast.forecast.forecastday.find(day => day.date === date)?.astro;
+    const rise = astro && parseSunTime(astro.sunrise);
+    const set = astro && parseSunTime(astro.sunset);
+    return {
+        month: Number(date.slice(5, 7)),
+        time,
+        sunrise: rise ? sunEpoch(date, rise, timeZone) : null,
+        sunset: set ? sunEpoch(date, set, timeZone) : null,
+    };
+}
+
 export function nextSunEvent(forecast: WeatherForecast, nowMs: number): SunEvent | null {
     const { tz_id: timeZone } = forecast.location;
     const today = cityParts(nowMs, timeZone).date;

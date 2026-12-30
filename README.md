@@ -7,6 +7,7 @@ Skyline shows current conditions, the next 24 hours and a three-day forecast for
 ## Using the forecast
 
 - Pick a city or click the map. The current conditions card shows the location returned by WeatherAPI and when the observation was updated.
+- The tab icon follows current conditions at the selected location, even when you browse a future hour. Rain and snow take priority. Sleet and ice pellets use the snow scene, while freezing rain and drizzle use the rain scene.
 - Swipe through the hourly forecast or select an hour to see the full condition, rain and snow chances, precipitation amount and wind gusts. With the strip focused, use the left and right arrow keys, Home and End.
 - The compact percentage shows the higher of the rain and snow probabilities. A snowflake indicates that snow is more likely. Each daily temperature bar uses the same three-day scale.
 - Choose **Map Layers** for regional temperature, precipitation, wind or air pressure. Step through the forecast using the map arrows or the hourly strip. **Now** returns both to the current hour.
@@ -54,6 +55,8 @@ For the browser checks, install Chromium once with `npx playwright install chrom
 The React and TypeScript dashboard uses a single [three-day forecast](https://www.weatherapi.com/docs/forecast-api/) for the selected city or coordinates. Zod checks the fields before rendering. TanStack Query caches forecasts by location, refreshes them every five minutes while visible and keeps the last successful data for that location if a refresh fails.
 
 Condition codes drive local German and English descriptions and SVG icons. Switching languages leaves the weather request unchanged. The hourly forecast uses timestamps for ordering across midnight and daylight-saving transitions.
+
+The tab icon uses the same forecast and clock. On dry days it shows night outside daylight hours, sunrise for the first hour of daylight and sunset for the last. Between those hours, March through May and September through November show spring and autumn, reversed south of the equator. Other months use the sunrise or sunset scene closest in time. When sun times are unavailable, the app uses the provider’s day flag and local noon.
 
 The map loads separately when it enters view. Leaflet combines the MapTiler basemap with [WeatherAPI forecast tiles](https://www.weatherapi.com/docs/weather-maps/). Above zoom level 6 it scales the available weather tiles. The map clock shows the tile's local time. Tiles are issued on whole UTC hours, so a forecast hour in Mumbai can show a map time of 15:30 for a 15:00 selection.
 

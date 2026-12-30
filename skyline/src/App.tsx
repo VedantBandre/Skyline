@@ -24,9 +24,9 @@ export default function App() {
   const [location, setLocation] = usePreference<string>("location", "Saarbrücken", validLocation);
   const [mapType, setMapType] = useState<MapType>("tmp2m");
   const [selectedTime, setSelectedTime] = useState<number>();
-  const now = useClock();
   const forecast = useWeather(location);
   const { data } = forecast;
+  const now = useClock(data);
   const pin = pinFromLocation(location);
   const hours = data ? upcomingHours(data, now) : [];
   const timeline: ForecastTimeline = {
