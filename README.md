@@ -66,7 +66,7 @@ Condition codes drive local German and English descriptions and SVG icons. Switc
 
 The tab icon uses the same forecast and clock. On dry days it shows night outside daylight hours, sunrise for the first hour of daylight and sunset for the last. Between those hours, March through May and September through November show spring and autumn, reversed south of the equator. Other months use the sunrise or sunset scene closest in time. When sun times are unavailable, the app uses the provider’s day flag and local noon.
 
-The map loads separately when it enters view. Leaflet combines the MapTiler basemap with [WeatherAPI forecast tiles](https://www.weatherapi.com/docs/weather-maps/). Above zoom level 6 it scales the available weather tiles. The map clock shows the tile's local time. Tiles are issued on whole UTC hours, so a forecast hour in Mumbai can show a map time of 15:30 for a 15:00 selection.
+The map downloads separately when it enters view and the first forecast has loaded or returned an error. Leaflet combines the MapTiler basemap with [WeatherAPI forecast tiles](https://www.weatherapi.com/docs/weather-maps/). Above zoom level 6 it scales the available weather tiles. The map clock shows the tile's local time. Tiles are issued on whole UTC hours, so a forecast hour in Mumbai can show a map time of 15:30 for a 15:00 selection.
 
 More Details uses the existing forecast for the selected location. Changing layers or stepping through hours makes no extra forecast requests. On small screens the current conditions and hourly strip come first.
 

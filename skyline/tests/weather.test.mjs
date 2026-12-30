@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod/mini";
 import { ForecastError, getForecast, shouldRetry } from "../src/api.ts";
 import { pinFromLocation, validLocation } from "../src/lib/locations.ts";
+import { weatherSchema } from "../src/schemas/weatherSchema.ts";
+import { fixture } from "./forecastFixture.ts";
 
 test("only saved city names and valid map coordinates can become queries", () => {
   assert.ok(validLocation("Saarbrücken"));
@@ -35,5 +38,15 @@ test("only retry a transient request failure once", () => {
 
 test("malformed weather responses cannot populate the forecast", async t => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ location: { name: "Berlin" } }));
-  await assert.rejects(getForecast("Berlin", "", new AbortController().signal), { name: "ZodError" });
+  await assert.rejects(getForecast("Berlin", "", new AbortController().signal), z.core.$ZodError);
+});
+
+test("forecast validation rejects invalid locations and empty days but accepts missing details", () => {
+  for (const invalid of [{ lat: 90.1 }, { lon: -180.1 }, { tz_id: "Unknown/Zone" }]) {
+    const location = { ...fixture.location, ...invalid };
+    assert.equal(weatherSchema.safeParse({ ...fixture, location }).success, false);
+  }
+  assert.equal(weatherSchema.safeParse({ ...fixture, forecast: { forecastday: [] } }).success, false);
+  const current = { ...fixture.current, gust_kph: undefined, wind_dir: null, precip_mm: null };
+  assert.equal(weatherSchema.safeParse({ ...fixture, current }).success, true);
 });

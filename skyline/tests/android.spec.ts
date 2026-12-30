@@ -31,11 +31,59 @@ for (const saved of ["default", "dark", "light", "invalid", "blocked"]) {
       }
     }, saved);
     await page.goto("/");
-    await expect(page.locator("#root")).toBeEmpty();
+    await expect(page.locator(".launch-placeholder")).toBeAttached();
+    await expect(page.getByRole("combobox")).toHaveCount(0);
     await expectTheme(page, saved === "light" ? "light" : "dark");
     expect(errors).toEqual([]);
   });
 }
+
+test("the launch layout fits phones and tablets before scripts arrive", async ({ page }) => {
+  await page.route("**/*.js", route => route.abort());
+  await page.goto("/");
+  const launch = page.locator(".launch-placeholder");
+  await expect(launch).toHaveAttribute("aria-hidden", "true");
+  await expect(launch.locator("h1")).toHaveText("Skyline");
+  for (const [width, height] of [[320, 640], [384, 832], [800, 1280], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    const current = launch.locator(".current");
+    await expect(current).toBeInViewport();
+    const mapFirst = (await launch.locator(".map-panel").boundingBox())!.y < (await current.boundingBox())!.y;
+    expect(mapFirst).toBe(width >= 768);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
+test("a visible map waits for the forecast and a failed map download leaves it usable", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 1280 });
+  await preparePage(page);
+  let releaseForecast!: () => void;
+  const pending = new Promise<void>(resolve => { releaseForecast = resolve; });
+  let requests = 0;
+  await page.route(forecastUrl, async route => {
+    requests++;
+    await pending;
+    await route.fulfill({ json: fixture });
+  });
+  let mapRequested = false;
+  await page.route("**/assets/Map-*.js", route => {
+    mapRequested = true;
+    return route.abort();
+  });
+  await page.goto("/");
+  await expect(page.locator(".launch-placeholder")).toHaveCount(0);
+  await expect(page.locator(".map-panel")).toBeInViewport();
+  await expect(page.locator(".current [data-slot=skeleton]").first()).toBeVisible();
+  await page.locator("label").filter({ has: page.locator('input[value="en"]') }).tap();
+  await expect(page.getByRole("status")).toContainText("Loading");
+  expect(mapRequested).toBe(false);
+  releaseForecast();
+  await expect(page.locator(".temperature")).toContainText("-12");
+  await expect(page.locator(".map-panel").getByRole("status")).toContainText("Map Could Not Be Loaded");
+  await page.locator(".hourly-forecast-item").nth(1).tap();
+  await expect(page.locator(".hourly-forecast-item").nth(1)).toHaveAttribute("aria-pressed", "true");
+  expect(requests).toBe(1);
+});
 
 async function openWithCities(page: Page, requests: string[]) {
   await preparePage(page);

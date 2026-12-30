@@ -115,6 +115,31 @@ h1 {
 .dropdowns > button { flex: 1 1 0; min-width: min-content; }
 .preferences { justify-self: end; max-width: 100%; gap: 6px; }
 
+/* Keep the web font off the network until the dashboard scripts arrive. */
+.launch-placeholder { font-family: var(--font-mono); }
+.launch-placeholder .dropdowns span { flex: 1 1 8rem; }
+.launch-placeholder .weather-card { gap: 1rem; }
+.launch-placeholder .weather-card::before,
+.launch-placeholder .weather-card::after,
+.launch-placeholder .hourly i {
+  content: "";
+  width: 42%;
+  height: 18px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.launch-placeholder .weather-card::after { width: 100%; flex: 1; }
+.launch-placeholder .hourly i { height: 9rem; flex: 1; }
+.launch-placeholder .hourly::after { flex: none; width: 75%; height: 2.5rem; }
+
+/* Reserve space through both the initial HTML and the forecast request. */
+.loading.current { min-height: 210px; }
+.loading.daily { min-height: 184px; }
+.loading.details { min-height: 124px; }
+@media (width < 1280px) {
+  .loading.details { min-height: 280px; }
+}
+
 .dashboard-control, .repository-link, .sliding-toggle {
   border-radius: var(--radius);
   height: 48px;
