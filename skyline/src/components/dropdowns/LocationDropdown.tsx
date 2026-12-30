@@ -18,7 +18,7 @@ export function LocationDropdown ({ location, setLocation } : Props) {
                 <span className="truncate">{displayValue}</span>
             </SelectValue>
         </SelectTrigger>
-        <SelectContent className="z-1001 p-2 max-h-45 overflow-y-auto">
+        <SelectContent className="max-h-[min(16rem,var(--available-height))]">
             {locations.map((city) => (
                 <SelectItem key={city} value={city}>
                     {city}

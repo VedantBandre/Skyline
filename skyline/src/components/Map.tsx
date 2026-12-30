@@ -31,33 +31,21 @@ export default function Map ({ coords, onMapClick, mapType } : Props) {
     const timestamp = getWeatherApiTimestamp();
     
     return (
-        <div className='rounded-xl h-full'>
-            <MapContainer 
-            center={[lat, lon]} 
-            zoom={6} 
-            style={{width: '100%', height: '100%'}} 
-            >
+        <MapContainer
+            center={[lat, lon]}
+            zoom={6}
+            className="skyline-map h-full w-full overflow-hidden rounded-lg"
+        >
             <MapInteraction onMapClick={onMapClick} coords={coords} />
-            
-            {/* Base Map
-            <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            /> */}
-            
             <MapTileLayer />
-            
-            {/* Weather Overlay */}
-            <TileLayer 
-            key={`${mapType}-${timestamp}`}
-            url={`https://weathermaps.weatherapi.com/${mapType}/tiles/${timestamp}/{z}/{x}/{y}.png`}
-            opacity={0.45}
-            crossOrigin={false}
+            <TileLayer
+                key={`${mapType}-${timestamp}`}
+                url={`https://weathermaps.weatherapi.com/${mapType}/tiles/${timestamp}/{z}/{x}/{y}.png`}
+                opacity={0.45}
+                crossOrigin={false}
             />
-            
             <Marker position={[lat, lon]} icon={locationMarker} />
-            </MapContainer>
-        </div>
+        </MapContainer>
     );
 }
 

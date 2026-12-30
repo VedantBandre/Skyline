@@ -128,6 +128,11 @@
 } */
 
 @layer components {
+  .dashboard-control {
+    @apply h-10.5 rounded-lg border border-input bg-popover text-foreground outline-none transition-colors;
+    @apply hover:bg-accent aria-expanded:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50;
+  }
+
   .daily-forecast-row {
     @apply grid grid-cols-[minmax(5.75rem,1fr)_2rem_3rem_minmax(0,2fr)] items-center gap-2;
   }
@@ -163,6 +168,40 @@
   .hourly-forecast-item {
     @apply flex w-24 shrink-0 flex-col items-center gap-3 p-2 text-center 2xl:w-28 2xl:gap-4 2xl:p-3;
   }
+}
+
+/* These rules override Leaflet’s unlayered control styles. */
+.skyline-map .leaflet-bar.leaflet-control-zoom {
+  overflow: hidden;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.skyline-map .leaflet-bar.leaflet-control-zoom a {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-color: var(--input);
+  border-radius: 0;
+  background: var(--popover);
+  color: var(--foreground);
+  font: 500 1.125rem / 1 var(--font-mono);
+  text-indent: 0;
+}
+
+.skyline-map .leaflet-control-zoom a:not(.leaflet-disabled):is(:hover, :focus-visible) {
+  background: var(--accent);
+}
+
+.skyline-map .leaflet-control-zoom a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.skyline-map .leaflet-bar.leaflet-control-zoom a.leaflet-disabled {
+  color: var(--muted-foreground);
 }
 
 /* Fade-in animation for cards & skeletons */

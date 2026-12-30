@@ -18,9 +18,9 @@ export function MapTypeDropdown ({ mapType, setMapType } : Props) {
             </SelectValue>
         </SelectTrigger>
         
-        <SelectContent className="z-[1001] min-w-52 p-2">
+        <SelectContent className="min-w-56">
             {weatherMapTypes.map((type) => (
-                <SelectItem key={type.value} value={type.value} className='capitalize'>
+                <SelectItem key={type.value} value={type.value}>
                     {type.label}
                 </SelectItem>
             ))}

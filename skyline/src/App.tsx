@@ -46,7 +46,7 @@ function App() {
           Skyline
         </h1>
 
-        <div className="col-span-full row-start-2 grid w-full max-w-[26rem] grid-cols-2 gap-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1 md:gap-4">
+        <div className="col-span-full row-start-2 grid w-full max-w-[26rem] grid-cols-2 gap-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1">
           <LocationDropdown location={location} setLocation={setLocation} />
           <MapTypeDropdown mapType={mapType} setMapType={setMapType} />
         </div>
