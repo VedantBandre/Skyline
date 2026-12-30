@@ -378,6 +378,8 @@ test("the home screen manifest requests standalone launch before the dashboard l
     start_url: "/",
     scope: "/",
     display: "standalone",
+    background_color: "#0b0b0c",
+    theme_color: "#0b0b0c",
   });
   expect(app.orientation ?? "any").toBe("any");
   const { icons } = app;

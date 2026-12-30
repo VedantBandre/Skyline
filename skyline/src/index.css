@@ -39,14 +39,13 @@
   --color-ring: var(--ring);
 }
 
+/* index.html sets --background and color-scheme before this stylesheet loads. */
 :root {
   font-family: var(--font-sans);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
-  color-scheme: light;
-  --background: #f4f4f5;
   --foreground: #19191d;
   --card: white;
   --selected: white;
@@ -71,8 +70,6 @@
 }
 
 .dark {
-  color-scheme: dark;
-  --background: #0b0b0c;
   --foreground: #f6f6f7;
   --card: #1b1b1e;
   --selected: #333338;

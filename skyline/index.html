@@ -1,7 +1,21 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <!-- Match the launch screen before the stylesheet and dashboard load. -->
+    <style>
+      html { color-scheme: light; --background: #f4f4f5; background-color: var(--background); }
+      html.dark { color-scheme: dark; --background: #0b0b0c; }
+    </style>
+    <script>
+      try {
+        if (localStorage.getItem("skyline.theme") === "light") {
+          document.documentElement.classList.remove("dark");
+          document.querySelector('meta[name="theme-color"]').content = "#f4f4f5";
+        }
+      } catch { /* Keep the dark default if storage is unavailable. */ }
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicons/sunset.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="/favicons/sunset-192.png" />
     <link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials" />
