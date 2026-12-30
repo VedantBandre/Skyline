@@ -1,8 +1,10 @@
 {
   "name": "Skyline",
   "short_name": "Skyline",
+  "id": "/",
   "start_url": "/",
-  "display": "browser",
+  "scope": "/",
+  "display": "standalone",
   "icons": [
     { "src": "/favicons/sunset-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/favicons/sunset-512.png", "sizes": "512x512", "type": "image/png" },
