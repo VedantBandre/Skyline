@@ -55,6 +55,8 @@ const de = {
   stale: "Die letzten verfügbaren Daten werden angezeigt.",
   retry: "Erneut versuchen",
   noHours: "Keine aktuellen Stundenwerte verfügbar.",
+  noDays: "Keine aktuelle Tagesvorhersage verfügbar.",
+  mapOffline: "Die Karte wird geladen, sobald du wieder online bist.",
   mapUnavailable: "Die Karte konnte nicht geladen werden.",
 };
 
@@ -110,6 +112,8 @@ const en: typeof de = {
   stale: "Showing The Last Available Data.",
   retry: "Retry",
   noHours: "No Upcoming Hourly Data Available.",
+  noDays: "No Upcoming Daily Forecast Available.",
+  mapOffline: "The Map Will Load When You’re Back Online.",
   mapUnavailable: "The Map Could Not Be Loaded.",
 };
 

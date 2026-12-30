@@ -2,7 +2,7 @@
 
 **Goal** — Tap the Sunset icon on a Galaxy S24 Ultra or Galaxy Tab S9 FE and see the dashboard without Brave’s address bar or tab controls. Keep Android’s status and navigation controls available. A normal visit in Brave should still behave like a website.
 
-**Status** — Standalone launch was confirmed on the Galaxy S24 Ultra and Galaxy Tab S9 FE in the Phase 1 preview. Phase 2 covers rotation, split screen, display cutouts and larger text.
+**Status** — The Phase 1 standalone launch and Phase 2 layout previews passed on the Galaxy S24 Ultra and Galaxy Tab S9 FE. Phase 3 covers reopening the app, resuming after time away and recovering from a lost connection.
 
 ## 1. Standalone launch
 
@@ -27,10 +27,13 @@ Repeat with English and German, both themes, and enlarged text. Include a 320px 
 
 ## 3. Verify a fresh home-screen launch
 
+Run `npm run test:ui -- tests/android.spec.ts` from `skyline/` for the browser checks. They use local fixtures, reopen a page with saved preferences, simulate a return across the selected city’s midnight and disconnect the browser. The home-screen icon and Android app switching still need a check on both devices.
+
 - On each device, record Android, One UI and Brave versions. Open the preview in a normal Brave tab and sign in to the preview if prompted. Wait for the dashboard to load.
 - Use **Add to Home screen** and choose **Install** if offered. Launch from the fresh icon. [Brave’s Android flow varies by version](https://github.com/brave/brave-browser/issues/59791), and [existing shortcuts can keep old metadata](https://web.dev/learn/pwa/installation#shortcuts).
 - Check a cold launch and a return from recent apps. Record visible browser controls and the result of `matchMedia("(display-mode: standalone)").matches` if remote inspection is available. Look for an uninterrupted weather view inside Skyline. External links such as GitHub may show browser controls. Returning should restore the dashboard.
-- Change location, language and theme. Close and reopen the app, check those choices, then check the update time on resume. Disconnect, reconnect and check that retry restores the forecast.
+- Change location, language and theme. Close the app and reopen it from the icon. Check that the three choices are restored. Leave Skyline in the background for at least five minutes, then return. The forecast should refresh, though the provider’s observation time may stay the same.
+- With a forecast loaded, disconnect the device. Look for an offline message and the last readings for that location. Change the map hour. Reconnect and check that the weather layer loads for that hour without a page reload. If a forecast request fails while online, use the retry button.
 - If the address bar remains, record the exact installation choice, final origin and a screenshot. Check for preview sign-in redirects outside the app scope. Compare a fresh install in Chrome on the same device to isolate Brave-specific behavior.
 
 ## Release check

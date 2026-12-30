@@ -15,6 +15,7 @@ import { upcomingHours, type ForecastTimeline } from "./lib/forecast";
 import type { MapType } from "./lib/weatherMap";
 import { pinFromLocation, validLocation } from "./lib/locations";
 import { useClock } from "./lib/useClock";
+import { useOnline } from "./lib/useOnline";
 import { usePreference } from "./lib/usePreference";
 import { useWeather } from "./lib/useWeather";
 
@@ -72,7 +73,7 @@ export default function App() {
             timeline={timeline}
             onMapClick={(lat, lon) => selectLocation(lat.toFixed(4) + "," + lon.toFixed(4))}
           />
-          {(forecast.isError || forecast.isPaused) && <ForecastNotice forecast={forecast} />}
+          <ForecastNotice forecast={forecast} />
           {forecast.isLoading && <ForecastSkeleton />}
           {data && (
             <>
@@ -113,17 +114,21 @@ function RepositoryLink() {
 
 function ForecastNotice({ forecast }: { forecast: ReturnType<typeof useWeather> }) {
   const { text } = useLanguage();
-  const { error, isPaused, data, refetch, isFetching } = forecast;
+  const online = useOnline();
+  const { error, isError, data, refetch, isFetching } = forecast;
+  if (online && !isError) return null;
   const limited = error instanceof ForecastError && error.status === 429;
   return (
     <div role="status" className="forecast-notice">
       <p>
-        {isPaused ? text.offline : limited ? text.rateLimit : text.unavailable}
+        {!online ? text.offline : limited ? text.rateLimit : text.unavailable}
         {data && " " + text.stale}
       </p>
-      <button className="dashboard-control px-4" disabled={isFetching} onClick={() => refetch()}>
-        {text.retry}
-      </button>
+      {online && (
+        <button className="dashboard-control px-4" disabled={isFetching} onClick={() => refetch()}>
+          {text.retry}
+        </button>
+      )}
     </div>
   );
 }

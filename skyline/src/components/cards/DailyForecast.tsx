@@ -9,8 +9,13 @@ import Card from "./Card";
 
 export default function DailyForecast({ data, now }: { data: WeatherForecast; now: number }) {
   const { locale, text, language } = useLanguage();
-  const days = data.forecast.forecastday;
-  const today = Date.parse(localDate(now / 1000, data.location.tz_id));
+  // The last successful forecast can outlive local midnight while the app is asleep.
+  const todayDate = localDate(now / 1000, data.location.tz_id);
+  const days = data.forecast.forecastday.filter(day => day.date >= todayDate);
+  if (!days.length) {
+    return <Card title={text.dailyForecast} className="daily"><p>{text.noDays}</p></Card>;
+  }
+  const today = Date.parse(todayDate);
   const min = Math.min(...days.map(({ day }) => day.mintemp_c));
   const max = Math.max(...days.map(({ day }) => day.maxtemp_c));
   const range = max - min;

@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useRef, useState, type ComponentP
 import { useLanguage } from "../i18n";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatTime, localDate, type ForecastTimeline } from "../lib/forecast";
+import { useOnline } from "../lib/useOnline";
 import { overlayEpoch, type MapType } from "../lib/weatherMap";
 import { Skeleton } from "./ui/skeleton";
 
@@ -33,8 +34,11 @@ export default function MapPanel({ mapType, timeline, zone, now, ...props }: Pro
   const epoch = overlayEpoch(now, hour);
   const panel = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const online = useOnline();
 
   useEffect(() => {
+    // A failed lazy import would otherwise leave the map unavailable until reload.
+    if (visible || !online) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setVisible(true);
@@ -43,9 +47,11 @@ export default function MapPanel({ mapType, timeline, zone, now, ...props }: Pro
     });
     observer.observe(panel.current!);
     return () => observer.disconnect();
-  }, []);
+  }, [online, visible]);
 
-  const placeholder = <Skeleton className="size-full" />;
+  const placeholder = online
+    ? <Skeleton className="size-full" />
+    : <p className="m-auto px-4 text-center" role="status">{text.mapOffline}</p>;
   return (
     <div className="map-panel" ref={panel}>
       <MapBoundary fallback={text.mapUnavailable}>
