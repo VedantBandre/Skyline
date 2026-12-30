@@ -26,11 +26,24 @@ export default function HourlyForecast({ timeline, zone, now }: Props) {
     const row = strip.current;
     const target = row?.children[index];
     if (!row || !target) return;
-    const item = target.getBoundingClientRect();
-    const viewport = row.getBoundingClientRect();
-    if (item.left < viewport.left || item.right > viewport.right) {
-      row.scrollBy({ left: item.left - viewport.left - (viewport.width - item.width) / 2 });
-    }
+    const reveal = (behavior: ScrollBehavior) => {
+      const item = target.getBoundingClientRect();
+      const viewport = row.getBoundingClientRect();
+      if (item.left < viewport.left - 1 || item.right > viewport.right + 1) {
+        row.scrollBy({ left: item.left - viewport.left - (viewport.width - item.width) / 2, behavior });
+      }
+    };
+    reveal("auto");
+
+    // Rotation and split screen can change how many hours fit without changing the selection.
+    let width = row.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (row.clientWidth === width) return;
+      width = row.clientWidth;
+      reveal("instant");
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
   }, [index, selected?.time_epoch]);
 
   if (!selected) {

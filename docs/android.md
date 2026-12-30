@@ -2,7 +2,7 @@
 
 **Goal** — Tap the Sunset icon on a Galaxy S24 Ultra or Galaxy Tab S9 FE and see the dashboard without Brave’s address bar or tab controls. Keep Android’s status and navigation controls available. A normal visit in Brave should still behave like a website.
 
-**Status** — Phase 1 requests standalone launch. The shortcut artwork has been tested on Android. Fresh home-screen launches on the Galaxy S24 Ultra and Galaxy Tab S9 FE still need device verification.
+**Status** — Standalone launch was confirmed on the Galaxy S24 Ultra and Galaxy Tab S9 FE in the Phase 1 preview. Phase 2 covers rotation, split screen, display cutouts and larger text.
 
 ## 1. Standalone launch
 
@@ -14,14 +14,16 @@ Weather and map requests still need connectivity. This phase leaves offline cach
 
 ## 2. Check both device layouts
 
-Use these as starting points for emulation. Record `innerWidth` and `innerHeight` in CSS pixels on each device, including the effects of screen zoom, system bars and split screen. Keep the existing responsive grid and change it only where a test shows a problem.
+Select a later hour near the right edge of the strip, then rotate or resize the window. The same hour should stay highlighted and fully visible, with matching details and map time. Try swiping the strip without selecting a new hour. The page should stay in place horizontally.
+
+Run `npm run test:ui -- --grep "Android layouts"` from `skyline/` for the touch-emulated checks. They use local weather and map fixtures, simulated cutout and gesture insets, and text enlarged to 150%. For physical checks, record the actual `innerWidth` and `innerHeight` in CSS pixels where available. Screen zoom, system bars and split screen can change them.
 
 | Device | Starting portrait and landscape viewports | What to check |
 | --- | --- | --- |
 | [Galaxy S24 Ultra](https://www.samsung.com/ae/support/mobile-devices/what-are-the-sizes-and-the-resolution-of-the-new-s24-series/) | 360 × 780, 384 × 832 and both rotations | Keep the three header controls together. Check the camera cutout, bottom gestures, menu height and forecast scrolling in short landscape windows. |
 | [Galaxy Tab S9 FE](https://www.samsung.com/uk/business/tablets/galaxy-tab-s/galaxy-tab-s9-fe-wifi-silver-128gb-sm-x510nzsaeub/) | 800 × 1280, 1280 × 800 and a 600px split window | Resize across the 768px and 1280px grid changes. Check column alignment and map redraws after rotation, split-screen resizing and resume. |
 
-Repeat with English and German, both themes, and enlarged text. Keep 320px coverage. Watch for clipped dropdowns, overlapping controls and page-wide scrolling. Verify that only the hourly strip scrolls horizontally. Check that the legend and map clock stay clear of zoom controls.
+Repeat with English and German, both themes, and enlarged text. Include a 320px window. The two selectors can stack when their labels need more room. Scroll to the last city in landscape and check that it clears the gesture area. At midnight, check the day label above the hour, the gap between the map clock and zoom buttons, and the credits below the legend.
 
 ## 3. Verify a fresh home-screen launch
 

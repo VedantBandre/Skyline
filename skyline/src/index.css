@@ -93,12 +93,16 @@
 /* Header and selection controls */
 .dashboard {
   --gap: clamp(10px, 1vw, 16px);
-  padding: var(--gap);
+  container-type: inline-size;
+  padding: max(var(--gap), env(safe-area-inset-top))
+           max(var(--gap), env(safe-area-inset-right))
+           max(var(--gap), env(safe-area-inset-bottom))
+           max(var(--gap), env(safe-area-inset-left));
 }
 
 .dashboard-header {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--gap) 6px;
   margin-bottom: var(--gap);
@@ -110,9 +114,9 @@ h1 {
 }
 
 .dropdowns, .preferences { display: flex; gap: 8px; }
-.dropdowns { grid-area: 2 / 1 / 3 / -1; min-width: 0; }
-.dropdowns > button { flex: 1 1 0; }
-.preferences { justify-self: end; gap: 6px; }
+.dropdowns { grid-area: 2 / 1 / 3 / -1; min-width: 0; flex-wrap: wrap; }
+.dropdowns > button { flex: 1 1 0; min-width: min-content; }
+.preferences { justify-self: end; max-width: 100%; gap: 6px; }
 
 .dashboard-control, .repository-link, .sliding-toggle {
   border-radius: var(--radius);
@@ -128,6 +132,12 @@ h1 {
 
 .dashboard-control:hover, .dashboard-control[aria-expanded=true] { background: var(--accent); }
 
+.dashboard-menu {
+  --inset: env(safe-area-inset-bottom);
+  max-height: min(18rem, var(--available-height) - var(--inset));
+}
+.dashboard-menu[data-side=top] { --inset: env(safe-area-inset-top); }
+
 .repository-link, .sliding-toggle {
   display: grid;
   background: color-mix(in srgb, var(--foreground) 4%, transparent);
@@ -136,36 +146,39 @@ h1 {
 
 .repository-link {
   place-items: center;
+  flex-shrink: 0;
   width: 48px;
   color: var(--foreground);
 }
 .repository-link:hover, .repository-link:active { background: var(--selected); }
 
 .sliding-toggle {
-  --option-width: 44px;
+  width: 92px;
+  min-width: 0;
   position: relative;
   isolation: isolate;
-  grid-template-columns: repeat(2, var(--option-width));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 1px;
 }
 
 @media (width < 350px) {
   .preferences { gap: 4px; }
   .repository-link { width: 44px; }
-  .sliding-toggle { --option-width: 38px; }
+  .sliding-toggle { width: 80px; }
+  .dropdowns > button { padding-inline: 6px; gap: 4px; }
 }
 
 .sliding-toggle-thumb {
   position: absolute;
   inset: 3px auto 3px 3px;
-  width: calc(var(--option-width) - 4px);
+  width: calc(50% - 5px);
   background: color-mix(in srgb, var(--selected) 92%, transparent);
   box-shadow: inset 0 0 0 1px var(--border), 0 1px 3px #0001;
   border-radius: 7px;
   z-index: -1;
 }
 
-.sliding-toggle[data-second-selected=true] .sliding-toggle-thumb { transform: translateX(var(--option-width)); }
+.sliding-toggle[data-second-selected=true] .sliding-toggle-thumb { transform: translateX(calc(100% + 4px)); }
 
 .sliding-toggle-option {
   display: grid;
@@ -216,8 +229,19 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
   overflow: hidden;
 }
 
+/* Let the map credits take as many lines as needed below the legend. */
+@media (width < 400px) {
+  .map-panel { min-height: 270px; }
+}
+.skyline-map {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.skyline-map .leaflet-control-container { grid-row: 2; }
+.skyline-map .leaflet-bottom.leaflet-right { position: relative; display: flow-root; }
+
 .map-key, .map-time {
-  position: absolute;
   z-index: 1001;
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -228,8 +252,8 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
 }
 
 .map-key {
-  bottom: 24px;
-  left: 10px;
+  align-self: end;
+  margin: 0 10px 8px;
   padding: 7px 10px;
   width: min(226px, 88%);
   pointer-events: none;
@@ -238,16 +262,20 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
 .map-key h3 { font-weight: 600; margin-bottom: 4px; }
 
 .map-time {
+  position: absolute;
   display: flex;
   align-items: center;
   top: 10px;
   right: 10px;
+  /* Two margins, the 40px zoom control and an 8px gap. */
+  max-width: calc(100% - 68px);
   font-size: 12px;
   font-weight: 500;
 }
 .map-time time { text-align: center; min-width: 98px; }
 .map-time button {
   cursor: pointer;
+  flex: none;
   display: grid;
   place-items: center;
   width: 38px;
@@ -265,9 +293,12 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
 .map-time button:first-child:disabled { color: var(--muted-foreground); }
 .map-time button:enabled:hover { background: var(--accent); }
 
+/* The header needs the space left after landscape cutouts and both gutters. */
+@container (min-width: 748px) {
+  .dashboard-header { grid-template-columns: 1fr minmax(min-content, max(320px, 36%)) 1fr; }
+  .dropdowns { grid-area: auto; flex-wrap: nowrap; }
+}
 @media (min-width: 768px) {
-  .dashboard-header { grid-template-columns: 1fr minmax(320px, 36%) 1fr; }
-  .dropdowns { grid-area: auto; }
   .dashboard-grid { grid-template-columns: minmax(318px, 36%) minmax(0, 1fr); }
   .map-panel { order: -3; height: clamp(235px, 39svh, 450px); }
   .current, .hourly { order: 0; }
@@ -300,6 +331,8 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
 .card-heading h2 { font-size: 16px; font-weight: 600; letter-spacing: -.02em; min-width: 0; }
 .card-heading h2 span { overflow-wrap: anywhere; }
 .card-heading time { color: var(--muted-foreground); font-size: 13px; white-space: nowrap; }
+.current .card-heading { flex-wrap: wrap; }
+.current .card-heading time { margin-left: auto; }
 .weather-card svg { flex-shrink: 0; stroke-width: 1.75; }
 .weather-card dd, .temperature, .hourly-forecast-item, .daily-forecast-row, .sun-event time {
   font-family: var(--font-mono);
@@ -307,26 +340,32 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
 
 .conditions {
   display: flex;
+  flex-wrap: wrap;
+  flex: 1;
   align-items: center;
   gap: 12px;
+  padding-block: 18px;
 }
 
-.conditions { flex: 1; justify-content: space-between; padding-block: 18px; }
 .reading {
   display: grid;
+  flex: 1 1 min-content;
   align-items: center;
   grid-template-columns: auto 1fr;
   column-gap: 12px;
-  min-width: 0;
 }
 .reading-icon { grid-row: span 2; }
 .reading[data-long=true] .reading-icon { grid-row: auto; }
 .reading[data-long=true] .condition-label { grid-column: 1 / -1; }
 .reading-icon { width: clamp(40px, 15cqw, 70px); height: auto; }
 .temperature { font-size: clamp(32px, 11cqw, 52px); letter-spacing: -.055em; line-height: 1.15; white-space: nowrap; }
-.condition-label { margin-top: 4px; font-size: 16px; overflow-wrap: anywhere; }
+.condition-label { margin-top: 4px; font-size: 16px; overflow-wrap: break-word; }
 .sun-event {
   display: grid;
+  flex: 3 1 min-content;
+  max-width: max-content;
+  margin-left: auto;
+  text-align: right;
   justify-items: end;
   gap: 3px;
   color: var(--muted-foreground);
@@ -342,9 +381,9 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
   font-size: 13px;
 }
 .current-stats dt, .weather-details dt { color: var(--muted-foreground); }
+.current-stats div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
 .current-stats div:nth-child(2) { text-align: center; }
 .current-stats div:last-child { text-align: right; }
-.current-stats dd { margin-top: 4px; }
 @container (max-width: 305px) {
   .reading, .conditions { column-gap: 8px; }
   .condition-label { font-size: 14px; }
@@ -371,12 +410,12 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
 
 .hourly-forecast-item {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-content: center;
+  justify-items: center;
   gap: 9px;
   min-height: 133px;
+  padding-block: 15px;
   border-radius: 7px;
   flex: 0 0 calc((100% - 12px) / 4);
   cursor: pointer;
@@ -389,8 +428,15 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
 @container (min-width: 565px) { .hourly-forecast-item { flex-basis: calc((100% - 28px) / 8); } }
 @container (min-width: 640px) { .hourly-forecast-item { flex-basis: 76px; } }
 
-.hourly-forecast-item time { color: var(--muted-foreground); }
-.day-change { position: absolute; top: 1px; font: 500 10px var(--font-sans); color: var(--blue); }
+.hourly-forecast-item time { grid-area: 1 / 1; color: var(--muted-foreground); }
+.day-change {
+  grid-area: 1 / 1;
+  align-self: start;
+  transform: translateY(-100%);
+  margin-inline: 3px;
+  font: 500 10px/1.1 var(--font-sans);
+  color: var(--blue);
+}
 .hourly-forecast-item:has(.day-change) time { transform: translateY(4px); }
 .hour-temp { font-size: 16px; }
 .precipitation { color: var(--blue); display: inline-flex; align-items: center; justify-content: end; gap: 2px; }
@@ -412,16 +458,25 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
 
 /* Daily ranges use the same domain for every day. */
 .daily-rows, .weather-details { flex: 1; display: grid; gap: 8px; margin-top: 14px; }
+.daily-rows {
+  --daily-columns: 1fr 23px minmax(max-content, 49px) minmax(max-content, 35px)
+                   minmax(34px, 1.3fr) minmax(max-content, 35px);
+  grid-template-columns: var(--daily-columns);
+  column-gap: 7px;
+}
 .daily-forecast-row {
   display: grid;
   align-items: center;
-  grid-template-columns: 1fr 23px 49px 35px minmax(34px,1.3fr) 35px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   text-align: right;
-  gap: 7px;
   min-height: 34px;
   font-size: 13px;
 }
 .daily-forecast-row time { text-align: left; font: 500 14px var(--font-sans); }
+@supports not (grid-template-columns: subgrid) {
+  .daily-forecast-row { grid-template-columns: var(--daily-columns); column-gap: inherit; }
+}
 .daily-low { color: var(--muted-foreground); }
 .temperature-range {
   --temp-ice: #cde7fb;
@@ -459,7 +514,12 @@ input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .d
   .temperature-range span { background: Highlight !important; }
 }
 @container (max-width: 330px) {
-  .daily-forecast-row { gap: 4px; font-size: 12px; grid-template-columns: 1fr 21px 45px 30px minmax(32px,1fr) 30px; }
+  .daily-rows {
+    --daily-columns: 1fr 21px minmax(max-content, 45px) minmax(max-content, 30px)
+                     minmax(10px, 1fr) minmax(max-content, 30px);
+    column-gap: 4px;
+  }
+  .daily-forecast-row { font-size: 12px; }
   .daily-forecast-row time { font-size: 13px; }
 }
 .weather-details {
