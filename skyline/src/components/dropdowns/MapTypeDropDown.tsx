@@ -14,7 +14,7 @@ export function MapTypeDropdown({ mapType, setMapType }: Props) {
 
     return (
         <Select value={mapType} onValueChange={(value) => value && setMapType(value)}>
-            <SelectTrigger aria-label={text.mapType} title={currentLabel} className="min-w-0 w-full md:w-[180px]">
+            <SelectTrigger aria-label={text.mapType} title={currentLabel} className="min-w-0 w-full">
                 <SelectValue className="min-w-0">
                     <span className="truncate">{currentLabel}</span>
                 </SelectValue>

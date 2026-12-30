@@ -21,20 +21,20 @@ const locationMarker = icon({
 });
 
 type Props = {
-    coords : Coords
+    coords?: Coords
     onMapClick: (lat: number, lon: number) => void
-    mapType?: string
+    mapType: string
+    now: number
 }
 
-export default function Map ({ coords, onMapClick, mapType } : Props) {
-    const {lat, lon} = coords;
+export default function Map ({ coords, onMapClick, mapType, now } : Props) {
     const { language, text } = useLanguage();
 
-    const timestamp = getWeatherApiTimestamp();
+    const timestamp = getWeatherApiTimestamp(now);
     
     return (
         <MapContainer
-            center={[lat, lon]}
+            center={coords ? [coords.lat, coords.lon] : [49.2333, 7]}
             zoom={6}
             zoomControl={false}
             className="skyline-map h-full w-full overflow-hidden rounded-lg"
@@ -48,7 +48,7 @@ export default function Map ({ coords, onMapClick, mapType } : Props) {
                 opacity={0.45}
                 crossOrigin={false}
             />
-            <Marker key={`marker-${language}`} position={[lat, lon]} icon={locationMarker} alt={text.locationMarker} />
+            {coords && <Marker key={language} position={[coords.lat, coords.lon]} icon={locationMarker} alt={text.locationMarker} />}
         </MapContainer>
     );
 }
@@ -56,14 +56,17 @@ export default function Map ({ coords, onMapClick, mapType } : Props) {
 
 function MapInteraction({
     onMapClick,
-    coords: { lat, lon },
+    coords,
 }: Pick<Props, "onMapClick" | "coords">) {
     const map = useMapEvent("click", ({ latlng }) => {
-        onMapClick(latlng.lat, latlng.lng);
+        const { lat, lng } = latlng.wrap();
+        onMapClick(lat, lng);
     });
 
+    const lat = coords?.lat;
+    const lon = coords?.lon;
     useEffect(() => {
-        map.panTo([lat, lon]);
+        if (lat !== undefined && lon !== undefined) map.panTo([lat, lon]);
     }, [map, lat, lon]);
 
     useEffect(() => {
@@ -76,8 +79,8 @@ function MapInteraction({
 }
 
 
-const getWeatherApiTimestamp = () => {
-    const now = new Date();
+const getWeatherApiTimestamp = (time: number) => {
+    const now = new Date(time);
     const year = now.getUTCFullYear();
     const month = String(now.getUTCMonth() + 1).padStart(2, '0');
     const day = String(now.getUTCDate()).padStart(2, '0');
@@ -92,8 +95,8 @@ function MapTileLayer() {
 
     useEffect(() => {
         const tileLayer = new MaptilerLayer({
-            style: "basic-dark", 
-            apiKey: VITE_MAPTILER_API_KEY, 
+            style: "basic-dark",
+            apiKey: VITE_MAPTILER_API_KEY,
         })
         tileLayer.addTo(map)
 

@@ -39,7 +39,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "dashboard-control group/select flex w-fit cursor-pointer items-center justify-between gap-2 px-2.5 text-sm font-medium whitespace-nowrap select-none",
+        "dashboard-control group/select flex w-fit cursor-pointer items-center justify-between gap-2 px-3 text-base font-medium whitespace-nowrap select-none",
         "disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=sm]:h-8",
         className
       )}
@@ -120,7 +120,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-8 w-full cursor-pointer items-center rounded-md py-1.5 pr-8 pl-2.5 text-sm outline-hidden select-none",
+        "relative flex min-h-11 w-full cursor-pointer items-center rounded-md py-1.5 pr-8 pl-2.5 text-base outline-hidden select-none",
         "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-selected:font-semibold data-disabled:pointer-events-none data-disabled:opacity-50",
         className
       )}

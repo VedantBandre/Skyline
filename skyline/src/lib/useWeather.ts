@@ -1,13 +1,15 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { getWeather } from "../api";
-import { useLanguage } from "../i18n";
-import type { Coords } from "../types";
+import { useQuery } from "@tanstack/react-query";
+import { getForecast, shouldRetry } from "../api";
 
-export function useWeather(coords: Coords) {
-    const { language } = useLanguage();
+const refreshInterval = 5 * 60 * 1000;
 
-    return useSuspenseQuery({
-        queryKey: ["weather", coords, language],
-        queryFn: () => getWeather(coords, language),
-    });
+export function useWeather(location: string) {
+  return useQuery({
+    queryKey: ["forecast", location],
+    queryFn: ({ signal }) => getForecast(location, import.meta.env.VITE_API_KEY ?? "", signal),
+    staleTime: refreshInterval,
+    refetchInterval: refreshInterval,
+    gcTime: refreshInterval * 2,
+    retry: shouldRetry,
+  });
 }
