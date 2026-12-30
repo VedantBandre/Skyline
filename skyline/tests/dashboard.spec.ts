@@ -47,6 +47,7 @@ test("city-local midnight, keyboard selection and bilingual layouts", async ({ p
   await page.goto("/");
   const hours = page.locator(".hourly-forecast-item");
   await expect(hours).toHaveCount(24);
+  expect(await page.evaluate(() => matchMedia("(display-mode: browser)").matches)).toBe(true);
   await expect(hours.first()).toContainText("Jetzt");
   const stats = page.locator(".current-stats");
   await expect(stats.locator("dt")).toHaveText(["Gefühlt", "Niederschlag", "Luftfeuchte"]);
@@ -300,7 +301,7 @@ test("all four layers are keyboard accessible in landscape and a map click still
   expect(requests[1]).toMatch(/^-?\d+\.\d+,-?\d+\.\d+$/);
 });
 
-test("home screen icons are available before the dashboard loads", async ({ page }) => {
+test("the home screen manifest requests standalone launch before the dashboard loads", async ({ page }) => {
   await page.route("**/*.js", route => route.abort());
   await page.goto("/");
   const shortcut = page.locator('link[rel="apple-touch-icon"]');
@@ -308,8 +309,19 @@ test("home screen icons are available before the dashboard loads", async ({ page
   await expect(manifest).toHaveAttribute("href", "/site.webmanifest");
   const response = await page.request.get("/site.webmanifest");
   expect(response.ok()).toBe(true);
-  const { name, icons } = await response.json();
-  expect(name).toBe("Skyline");
+  const app = await response.json();
+  expect(app).toMatchObject({
+    name: "Skyline",
+    id: "/",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+  });
+  expect(app.orientation ?? "any").toBe("any");
+  const { icons } = app;
+  expect(icons).toContainEqual(expect.objectContaining({
+    src: "/favicons/sunset-512.png", sizes: "512x512", type: "image/png", purpose: "maskable",
+  }));
   for (const size of [192, 512]) {
     const sizes = size + "x" + size;
     const icon = icons.find((item: { sizes: string; purpose?: string }) =>

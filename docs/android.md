@@ -2,16 +2,15 @@
 
 **Goal** — Tap the Sunset icon on a Galaxy S24 Ultra or Galaxy Tab S9 FE and see the dashboard without Brave’s address bar or tab controls. Keep Android’s status and navigation controls available. A normal visit in Brave should still behave like a website.
 
-**Status** — Planning only. The current [manifest](../skyline/public/site.webmanifest) requests `browser`. The shortcut artwork has been tested on Android. Standalone launches on both target devices are still unverified.
+**Status** — Phase 1 requests standalone launch. The shortcut artwork has been tested on Android. Fresh home-screen launches on the Galaxy S24 Ultra and Galaxy Tab S9 FE still need device verification.
 
-## 1. Test the smallest launch change
+## 1. Standalone launch
 
-1. Bring the latest `main` into `Android` before implementation. Keep Android work on this branch and review each release against `main` in a draft PR. Retain `Android` after each merge.
-2. In [site.webmanifest](../skyline/public/site.webmanifest), set `display` to `standalone` and explicitly set `id` and `scope` to `/`. Keep `start_url` at `/`, the 192px and 512px icons, the maskable entry and all seven dynamic tab icons. Keep rotation unlocked.
-3. Extend the existing [manifest test](../skyline/tests/dashboard.spec.ts) to check the display mode, identity, scope, start URL and icon availability. Confirm that a regular browser tab still shows the forecast, with language and theme changes working.
-4. Try the HTTPS preview first. Keep weather fetching and map tiles unchanged. Defer offline caching and install prompts until there is a specific need. [Chrome’s menu installation criteria](https://developer.chrome.com/blog/update-install-criteria) support testing this approach without adding a service worker.
+The [manifest](../skyline/public/site.webmanifest) requests `standalone` and uses `/` for the app ID, launch URL and scope. This keeps the app on the origin where it was installed. Rotation remains unlocked. The Sunset home-screen icons and seven changing tab icons are unchanged.
 
-**Early evidence** — A local desktop Brave comparison used temporary profiles at 384 × 832 and 800 × 1280 CSS pixels. The shipped manifest produced `manifest-display-not-supported`. An in-memory copy with the three proposed fields produced no installation errors. This verifies manifest recognition only. The browser controls the [applied display mode and fallback](https://www.w3.org/TR/appmanifest/#display-modes).
+The [browser tests](../skyline/tests/dashboard.spec.ts) check the manifest and icon files before the dashboard loads, then exercise a regular tab separately. In temporary desktop Brave profiles, the production build passed installation checks at 360 × 780, 384 × 832, 800 × 1280 and 1280 × 800 CSS pixels. These checks cover manifest recognition. The browser controls the [applied display mode and fallback](https://www.w3.org/TR/appmanifest/#display-modes).
+
+Weather and map requests still need connectivity. This phase leaves offline caching and install prompts for later. [Chrome’s menu installation criteria](https://developer.chrome.com/blog/update-install-criteria) support testing the menu flow without adding a service worker.
 
 ## 2. Check both device layouts
 
@@ -34,4 +33,4 @@ Repeat with English and German, both themes, and enlarged text. Keep 320px cover
 
 ## Release check
 
-Record the build, viewport, cold launch, resume and rotation results for each device in the implementation PR. Keep it in draft while a device still opens Skyline in an ordinary tab. After release, repeat the fresh launch from the production URL on both devices. A preview shortcut continues to point to its preview origin.
+Keep the `Android` branch up to date with `main` and retain it after each merge. Open a draft PR for each release and record the build, viewport, cold launch, resume and rotation results for each device. Keep it in draft while a device still opens Skyline in an ordinary tab. After release, repeat the fresh launch from the production URL on both devices. A preview shortcut continues to point to its preview origin.

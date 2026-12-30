@@ -8,12 +8,17 @@ Skyline shows current conditions, the next 24 hours and a three-day forecast for
 
 - Pick a city or click the map. The current conditions card shows the location, update time, feels-like temperature, precipitation in millimeters and humidity.
 - The tab icon follows current conditions at the selected location, even when you browse a future hour. Rain and snow take priority. Sleet and ice pellets use the snow scene, while freezing rain and drizzle use the rain scene.
-- Home screen shortcuts use the Sunset scene. If a shortcut in Brave on Android still shows a generic icon, remove that shortcut, reload Skyline and choose **Add to Home screen** again.
 - Swipe through the hourly forecast or select an hour to see the full description, chances of rain and snow, and precipitation amount. With the strip focused, use the left and right arrow keys, Home and End.
 - The compact percentage shows the higher of the rain and snow probabilities. A snowflake indicates that snow is more likely. Daily bars show the low and high on a shared three-day scale. Snow and ice use pale blue, cool rain uses blue, mild temperatures use green, and warmer temperatures shift from yellow to orange and red.
 - Choose temperature, precipitation, air pressure or wind from **Map Type**. Step through the forecast using the map arrows or the hourly strip. **Now** returns to current conditions.
 - **More Details** shows wind speed, gusts, direction, air pressure, cloud cover, visibility, dew point and UV index. Its time label follows the selected hour. The main card always shows current conditions.
 - Switch between English and German or light and dark mode. The browser remembers the last location, language and theme when local storage is available.
+
+## Launching Skyline on Android
+
+Open Skyline in a regular Brave tab and wait for the forecast to load. Choose **Add to Home screen**, then **Install** if offered. Launch from the new Sunset icon. Skyline requests a standalone window without the browser address bar. Android’s status and navigation controls can remain visible.
+
+If an older shortcut still opens a tab or shows a generic icon, create a fresh one. A shortcut created from a preview opens that preview. See the [Android checks](docs/android.md) for device testing.
 
 ## Local setup
 
