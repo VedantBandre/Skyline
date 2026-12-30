@@ -4,6 +4,7 @@ export type Language = "de" | "en";
 export const LanguageContext = createContext<Language>("de");
 
 const de = {
+  repository: "Skyline auf GitHub (öffnet in neuem Tab)",
   appearance: "Darstellung",
   language: "Sprache",
   dark: "Dunkel",
@@ -58,6 +59,7 @@ const de = {
 };
 
 const en: typeof de = {
+  repository: "Skyline On GitHub (Opens In A New Tab)",
   appearance: "Appearance",
   language: "Language",
   dark: "Dark",

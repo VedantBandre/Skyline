@@ -114,7 +114,7 @@ h1 {
 .dropdowns > button { flex: 1 1 0; }
 .preferences { justify-self: end; gap: 6px; }
 
-.dashboard-control, .sliding-toggle {
+.dashboard-control, .repository-link, .sliding-toggle {
   border-radius: var(--radius);
   height: 48px;
   border: 1px solid var(--input);
@@ -128,27 +128,44 @@ h1 {
 
 .dashboard-control:hover, .dashboard-control[aria-expanded=true] { background: var(--accent); }
 
-.sliding-toggle {
+.repository-link, .sliding-toggle {
   display: grid;
-  position: relative;
-  isolation: isolate;
-  grid-template-columns: repeat(2, 44px);
-  padding: 1px;
   background: color-mix(in srgb, var(--foreground) 4%, transparent);
   backdrop-filter: blur(8px);
+}
+
+.repository-link {
+  place-items: center;
+  width: 48px;
+  color: var(--foreground);
+}
+.repository-link:hover, .repository-link:active { background: var(--selected); }
+
+.sliding-toggle {
+  --option-width: 44px;
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: repeat(2, var(--option-width));
+  padding: 1px;
+}
+
+@media (width < 350px) {
+  .preferences { gap: 4px; }
+  .repository-link { width: 44px; }
+  .sliding-toggle { --option-width: 38px; }
 }
 
 .sliding-toggle-thumb {
   position: absolute;
   inset: 3px auto 3px 3px;
-  width: 40px;
+  width: calc(var(--option-width) - 4px);
   background: color-mix(in srgb, var(--selected) 92%, transparent);
   box-shadow: inset 0 0 0 1px var(--border), 0 1px 3px #0001;
   border-radius: 7px;
   z-index: -1;
 }
 
-.sliding-toggle[data-second-selected=true] .sliding-toggle-thumb { transform: translateX(44px); }
+.sliding-toggle[data-second-selected=true] .sliding-toggle-thumb { transform: translateX(var(--option-width)); }
 
 .sliding-toggle-option {
   display: grid;
@@ -162,7 +179,7 @@ h1 {
 }
 
 .sliding-toggle-option:hover, input:checked + .sliding-toggle-option { color: var(--foreground); }
-input:focus-visible + .sliding-toggle-option, .dashboard button:focus-visible {
+input:focus-visible + .sliding-toggle-option, .repository-link:focus-visible, .dashboard button:focus-visible {
   outline: 2px solid var(--sky);
   outline-offset: -2px;
 }
